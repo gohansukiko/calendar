@@ -1,0 +1,298 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="カレンダー"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="icon.png"><title>カレンダー</title>
+<style>
+:root{--g:#82ce97;--t:#2c7a4c;--soft:#e8f6ee;--ln:#dde8e1;--sub:#66746c;--tx:#17301f;--red:#d2453c;--sat:#3f78b5}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#fff}
+body{font-family:-apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:var(--tx);font-size:15px;line-height:1.4}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:inherit}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);max-width:560px;margin:0 auto}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:48px;flex:none}.hd b{font-size:23px}.hd button{color:var(--t);font-weight:700;padding:10px 0 10px 16px}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 8px;text-align:center}.w{font-size:11px;color:var(--sub);padding:2px 0 4px}.sun{color:var(--red)!important}.sat{color:var(--sat)!important}
+.scr{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.wkr{position:relative;height:78px;border-bottom:1px solid var(--ln)}.wkr .g{height:100%}
+.d{display:flex;justify-content:center;align-items:flex-start;font-size:12.5px;padding-top:2px;height:100%}.d i{font-style:normal;text-align:center;display:block;min-width:20px;height:20px;line-height:20px;border-radius:10px;padding:0 3px}.d.alt{background:#f7fbf8}.d.s{background:var(--soft)}.d.t i{background:var(--t);color:#fff!important;font-weight:700}.d.m1 i{font-weight:700}
+.b{position:absolute;height:16px;line-height:16px;font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 3px;overflow:hidden;white-space:nowrap;text-align:center;pointer-events:none}.b.l{text-align:left;padding-left:5px}.b.cl{border-top-left-radius:0;border-bottom-left-radius:0}.b.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.more{position:absolute;font-size:9.5px;color:var(--sub);text-align:center;top:1px;pointer-events:none}
+.pan{flex:none;height:232px;overflow-y:auto;padding-bottom:62px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.dh{font-weight:700;font-size:16px;margin:11px 18px 7px}
+.c{border:1px solid var(--ln);border-radius:14px;padding:10px 13px;margin:0 16px 8px;display:flex;gap:10px;align-items:center;width:calc(100% - 32px)}.c .tm{font-weight:700;width:46px;flex:none}.k{width:5px;align-self:stretch;border-radius:3px;flex:none}.sub{font-size:12.5px;color:var(--sub)}.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt{font-size:13px;text-align:right;flex:none}.gt b{font-size:18px}
+.warn{color:#9a5a10;background:#fdf0dc;border-radius:8px;padding:3px 8px;font-size:12px}
+.lg{position:absolute;left:0;right:0;bottom:0;padding:9px 78px calc(env(safe-area-inset-bottom) + 12px) 16px;background:#fff;display:flex;flex-wrap:nowrap;gap:11px;font-size:12px;overflow:hidden;white-space:nowrap}.lg u,.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.fab{position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom) + 14px);width:54px;height:54px;border-radius:50%;background:var(--t);color:#fff;font-size:30px;text-align:center;line-height:50px;z-index:2}
+.top{display:grid;grid-template-columns:70px 1fr 70px;align-items:center;padding:0 16px;height:48px;flex:none;color:var(--t)}.top b{font-size:17px;color:var(--tx);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top button{padding:10px 0;font-weight:700}.top>:last-child{text-align:right}
+.sc{flex:1;min-height:0;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.bx{border:1px solid var(--ln);border-radius:16px;margin:10px 16px;padding:0 14px;overflow:hidden}.r{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--ln);width:100%}.r:first-child{border:0}.r .n{flex:1;min-width:0}.r>.sub{white-space:nowrap;flex-shrink:0}.r>.sub.n{flex-shrink:1}.cp{color:#a9b6ae;font-size:19px}.sq{width:18px;height:18px;border-radius:6px;flex:none}
+.h{font-size:13px;font-weight:700;color:var(--t);margin:16px 20px -4px}.note{font-size:12.5px;color:var(--sub);margin:6px 22px}
+input{font:inherit;font-size:16px;color:var(--tx);border:0;background:none;text-align:right;min-width:0;padding:6px 0;outline:none;font-weight:600}input.f{flex:1}input.num{width:64px}input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;background:var(--soft);border-radius:9px;padding:5px 9px;min-height:34px;font-size:15px;flex:none}input[type=date]{width:132px}input[type=time]{width:78px;text-align:center}input::-webkit-calendar-picker-indicator{display:none}input::-webkit-date-and-time-value{text-align:center}
+.sw{width:44px;height:26px;border-radius:13px;background:#d6ddd8;position:relative;flex:none}.sw:after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003}.sw.on{background:#4fae6c}.sw.on:after{left:20px}
+.btn{display:block;width:calc(100% - 32px);background:var(--t);color:#fff;border-radius:14px;text-align:center;padding:13px;font-weight:700;margin:16px}.btn.del{background:none;color:var(--red);margin-top:0}
+.chs{display:flex;flex-wrap:wrap;gap:8px;padding:11px 0}.ch{border-radius:10px;padding:6px 13px;font-size:14px;background:var(--soft)}.ch.on{color:#fff;font-weight:700}
+.sg{display:flex;background:var(--soft);border-radius:10px;padding:3px}.sg button{padding:4px 12px;border-radius:8px;font-size:13.5px;color:var(--sub)}.sg .on{background:#fff;color:var(--t);font-weight:700}
+.cs{display:grid;grid-template-columns:repeat(5,1fr);gap:13px;justify-items:center;padding:13px 0}.cs button{width:40px;height:40px;border-radius:12px}.cs .on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--t)}
+.lk{color:var(--t);font-weight:700}.mv{color:var(--t);font-size:17px;padding:8px 5px}.mv:disabled{opacity:.25}
+.tl{display:grid;grid-template-columns:52px 28px 1fr auto;min-height:46px;position:relative}.tl .p{position:relative}.tl .p:before{content:"";position:absolute;left:8px;top:14px;bottom:-6px;width:3px;background:var(--soft)}.tl:last-child .p:before{display:none}.tl .p:after{content:"";position:absolute;left:3px;top:5px;width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid var(--g);box-sizing:border-box}.tl.x .p:after{background:var(--t);border-color:var(--t)}.tl.x b{font-size:18px}.tl.x b:first-child{color:var(--t)}
+#sh{position:fixed;inset:0;background:#0f241955;display:none;align-items:flex-end;justify-content:center;z-index:9}#sh.on{display:flex}#sh>div{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 0 calc(env(safe-area-inset-bottom) + 8px)}
+#to{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--soft);color:var(--t);font-weight:700;font-size:14px;border-radius:20px;padding:9px 18px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}#to.on{opacity:1}#to.er{background:#fbe2de;color:var(--red)}
+textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;padding:10px;font-size:16px}
+</style></head><body><div id="app"></div><div id="sh"></div><div id="to" role="status"></div>
+<script>
+"use strict";
+const p2 = n => String(n).padStart(2, "0");
+const toMs = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +(s.slice(11, 13) || 0), +(s.slice(14, 16) || 0));
+const fromMs = t => { const d = new Date(t); return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate()) + "T" + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()); };
+const addMin = (s, m) => fromMs(toMs(s) + m * 60000);
+const addDay = (d, n) => fromMs(toMs(d) + n * 86400000).slice(0, 10);
+const dayDiff = (a, b) => Math.round((toMs(b.slice(0, 10)) - toMs(a.slice(0, 10))) / 86400000);
+const wday = d => new Date(toMs(d.slice(0, 10))).getUTCDay();
+const hm = s => +s.slice(11, 13) + ":" + s.slice(14, 16);
+const minOf = s => +s.slice(11, 13) * 60 + +s.slice(14, 16);
+const LATE = 12 * 60; // この時刻以降に出る日は「準備を始める」（朝の段取りを省く）
+
+const DEFAULTS = {
+  station: "", types: [
+    { id: "play", name: "遊び", color: "#82ce97", depart: true, early: 5, lead: 20, every: 5, steps: [["起きる", 20, 1], ["準備", 40, 0]] },
+    { id: "errand", name: "用事", color: "#b79ad8", depart: true, early: 5, lead: 20, every: 5, steps: [["起きる", 20, 1], ["準備", 40, 0]] },
+    { id: "work", name: "仕事", color: "#efaa6b", depart: true, early: 0, lead: 20, every: 5, steps: [["起きる", 20, 1], ["準備", 40, 0]] },
+    { id: "home", name: "家", color: "#a3aeb8", depart: false, early: 0, lead: 20, every: 5, steps: [] },
+  ], places: {},
+};
+const typeOf = (S, id) => S.types.find(t => t.id === id) || S.types.find(t => t.id === "errand") || S.types[0];
+const placeKey = e => (e.place || e.title || "").trim();
+const moveOf = (S, e) => (e.move !== null && e.move !== undefined ? e.move : S.places[placeKey(e)] !== undefined ? S.places[placeKey(e)] : null);
+const lastDay = e => (e.allDay ? e.end : e.end.slice(11) === "00:00" && e.end > e.start ? addDay(e.end.slice(0, 10), -1) : e.end.slice(0, 10));
+const covers = (e, d) => e.start.slice(0, 10) <= d && lastDay(e) >= d;
+const eventsOn = (evs, d) => evs.filter(e => covers(e, d)).sort((a, b) => (a.start.slice(0, 10) < d ? 0 : 1) - (b.start.slice(0, 10) < d ? 0 : 1) || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+
+function planDay(S, evs, d) {
+  const out = {}, list = eventsOn(evs, d);
+  if (list.some(e => e.start.slice(0, 10) < d && dayDiff(e.start, lastDay(e)) > 0 && typeOf(S, e.type).depart)) return out;
+  let prev = null;
+  list.filter(e => !e.allDay && typeOf(S, e.type).depart).forEach(e => {
+    const ty = typeOf(S, e.type), first = !prev, same = !first && placeKey(prev) === placeKey(e);
+    prev = e;
+    if (same) { out[e.id] = { same: true, steps: [], alarms: [] }; return; }
+    const move = moveOf(S, e);
+    if (move === null) { out[e.id] = { need: true, steps: [], alarms: [] }; return; }
+    const early = e.early !== null && e.early !== undefined ? e.early : ty.early, arrive = addMin(e.start, -early), leave = addMin(arrive, -move);
+    const prep = e.prep === "none" ? false : e.prep === "full" ? true : first, late = minOf(leave) >= LATE;
+    const st = prep ? ty.steps.filter(x => !(late && x[2]) && x[1] > 0) : [], total = st.reduce((a, x) => a + x[1], 0);
+    const p = { move, early, arrive, leave, late, begin: st.length ? addMin(leave, -total) : null, steps: [], alarms: [] };
+    let t = p.begin;
+    st.forEach(x => { p.steps.push({ t, name: x[0], min: x[1] }); t = addMin(t, x[1]); });
+    if (p.begin) {
+      if (!late) for (let m = ty.lead; m > 0 && ty.every > 0; m -= ty.every) p.alarms.push({ t: addMin(p.begin, -m), name: "起きる" });
+      p.steps.forEach((x, i) => p.alarms.push({ t: x.t, name: i === 0 && late ? "準備を始める（" + x.name + "）" : x.name }));
+    }
+    p.alarms.push({ t: leave, name: "出る" });
+    out[e.id] = p;
+  });
+  return out;
+}
+
+const HOL = {};
+function holidays(y) {
+  if (HOL[y]) return HOL[y];
+  const k = (m, d) => y + "-" + p2(m) + "-" + p2(d), nm = (m, n) => k(m, 1 + ((8 - wday(k(m, 1))) % 7) + (n - 1) * 7);
+  const f = c => Math.floor(c + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+  const H = { [k(1, 1)]: "元日", [nm(1, 2)]: "成人の日", [k(2, 11)]: "建国記念の日", [k(2, 23)]: "天皇誕生日", [k(3, f(20.8431))]: "春分の日", [k(4, 29)]: "昭和の日", [k(5, 3)]: "憲法記念日", [k(5, 4)]: "みどりの日", [k(5, 5)]: "こどもの日",
+    [nm(7, 3)]: "海の日", [k(8, 11)]: "山の日", [nm(9, 3)]: "敬老の日", [k(9, f(23.2488))]: "秋分の日", [nm(10, 2)]: "スポーツの日", [k(11, 3)]: "文化の日", [k(11, 23)]: "勤労感謝の日" };
+  const base = Object.keys(H);
+  base.forEach(d => { const m = addDay(d, 1); if (!H[m] && H[addDay(d, 2)] && wday(m) !== 0) H[m] = "国民の休日"; });
+  base.filter(d => wday(d) === 0).forEach(d => { let m = addDay(d, 1); while (H[m]) m = addDay(m, 1); H[m] = "振替休日"; });
+  return (HOL[y] = H);
+}
+const holName = d => holidays(+d.slice(0, 4))[d] || "";
+
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem("cal." + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("cal." + k, JSON.stringify(v)); } catch (e) {} } };
+const $ = s => document.querySelector(s), esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const nowT = () => { const d = new Date(Date.now() + 9 * 3600000); return fromMs(d.getTime()); }; // 日本時間の今
+const today = () => nowT().slice(0, 10);
+let CONN = LS.get("conn"), S = LS.get("settings") || clone(DEFAULTS), EV = LS.get("events") || [], sel = today(), view = { v: "home" }, back = [], busy = 0, gen = 0;
+const decode = c => { try { const s = atob(c.trim().replace(/-/g, "+").replace(/_/g, "/")), i = s.lastIndexOf("|"), u = s.slice(0, i), k = s.slice(i + 1); return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) && k.length > 20 ? { u, k } : null; } catch (e) { return null; } };
+async function api(q) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+  try { const r = await fetch(CONN.u, { method: "POST", body: JSON.stringify(Object.assign({ token: CONN.k }, q)), credentials: "omit", redirect: "follow", signal: ac.signal }); return await r.json(); }
+  catch (e) { return { ok: false, error: "net" }; } finally { clearTimeout(tm); }
+}
+const span = () => ({ from: addDay(today(), -190), to: addDay(today(), 400) });
+async function load(loud) {
+  if (!CONN || busy) return;
+  const g = gen, r = await api(Object.assign({ action: "load" }, span()));
+  if (g !== gen || busy) return; // 読んでいる間に書き込んだときは、古い結果を使わない
+  if (!r.ok) { if (loud || r.error === "token") toast(r.error === "token" ? "接続コードが合いません" : "更新できませんでした", 1); return; }
+  EV = r.events; if (r.settings) S = r.settings; keep();
+  if (view.v === "home") home(true);
+}
+const keep = () => { LS.set("events", EV); LS.set("settings", S); };
+async function push(q, ok, fail) {
+  busy++; gen++; const r = await api(q); busy--;
+  if (r.ok) { if (ok) ok(r); keep(); if (view.v === "home") home(true); return true; }
+  fail(); keep(); if (view.v === "home") home(true);
+  toast(r.error === "gone" ? "ほかで消された予定です" : "保存できませんでした", 1); load(); return false;
+}
+let toT; function toast(t, er) { const e = $("#to"); e.textContent = t; e.className = "on" + (er ? " er" : ""); clearTimeout(toT); toT = setTimeout(() => e.className = er ? "er" : "", er ? 3000 : 1500); }
+
+function go(v) { back.push(view); view = v; draw(); }
+function pop() { LS.set("draft", null); view = back.pop() || { v: "home" }; draw(); }
+function draw() { ({ home, detail, edit, types, type, setup })[view.v](); }
+const W = "日月火水木金土", mdw = d => +d.slice(5, 7) + "/" + +d.slice(8, 10) + "（" + W[wday(d)] + "）";
+const top3 = (l, t, r) => `<div class=top>${l}<b>${esc(t)}</b>${r || "<span></span>"}</div>`, backB = '<button data-a=pop>‹ 戻る</button>';
+
+const ROW = 78; let W0, weeks; // 週の高さ（下の線を含む）
+function weekHtml(w) {
+  let h = "<div class=g>";
+  for (let i = 0; i < 7; i++) {
+    const d = addDay(w, i), hol = holName(d), n = +d.slice(8), cls = i === 0 || hol ? "sun" : i === 6 ? "sat" : "";
+    h += `<button class="d${+d.slice(5, 7) % 2 ? " alt" : ""}${d === today() ? " t" : ""}${d === sel ? " s" : ""}${n === 1 ? " m1" : ""}" data-a=day data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n === 1 ? +d.slice(5, 7) + "/1" : n}</i></button>`;
+  }
+  h += "</div>";
+  const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []], over = [0, 0, 0, 0, 0, 0, 0];
+  const list = [];
+  for (let i = 0; i < 7; i++) { const nm = holName(addDay(w, i)); if (nm) list.push({ a: i, z: i, nm, c: "#83d754", s: "", h: 1 }); }
+  EV.filter(e => e.start.slice(0, 10) <= e6 && lastDay(e) >= w).forEach(e => { const a = dayDiff(w, e.start), z = dayDiff(w, lastDay(e)); list.push({ a: Math.max(0, a), z: Math.min(6, z), cl: a < 0, cr: z > 6, nm: e.title, c: typeOf(S, e.type).color, s: e.start, long: z > a }); });
+  list.sort((x, y) => (y.h || 0) - (x.h || 0) || (y.long ? 1 : 0) - (x.long ? 1 : 0) || (x.s < y.s ? -1 : 1));
+  list.forEach(x => {
+    let L = 0; while (L < 3 && Array.from({ length: x.z - x.a + 1 }, (_, i) => used[x.a + i][L]).some(Boolean)) L++;
+    if (L > 2) { for (let i = x.a; i <= x.z; i++) over[i]++; return; }
+    for (let i = x.a; i <= x.z; i++) used[i][L] = 1;
+    h += `<div class="b${x.z > x.a ? " l" : ""}${x.cl ? " cl" : ""}${x.cr ? " cr" : ""}" style="background:${x.c};top:${24 + L * 18}px;left:calc(8px + (100% - 16px)*${x.a}/7 + 1px);width:calc((100% - 16px)*${x.z - x.a + 1}/7 - 2px)">${esc(x.nm)}</div>`;
+  });
+  over.forEach((n, i) => { if (n) h += `<div class=more style="left:calc(8px + (100% - 16px)*${i}/7 + (100% - 16px)/14 + 9px)">+${n}</div>`; });
+  return h;
+}
+function home(soft) {
+  const st = soft && $(".scr") ? $(".scr").scrollTop : null, t = today();
+  W0 = addDay(addDay(t, -wday(t)), -26 * 7); weeks = 82;
+  if (st === null) {
+    $("#app").innerHTML = `<div class=hd><b id=mt></b><button data-a=today>今日</button></div><div class=g>${[...W].map((x, i) => `<div class="w ${i ? i === 6 ? "sat" : "" : "sun"}">${x}</div>`).join("")}</div><div class=scr id=scr></div><div class=pan id=pan></div><button class=lg data-a=types aria-label="予定の種類"></button><button class=fab data-a=add aria-label="予定を追加">＋</button>`;
+  }
+  $("#scr").innerHTML = Array.from({ length: weeks }, (_, i) => `<div class=wkr data-w="${addDay(W0, i * 7)}">${weekHtml(addDay(W0, i * 7))}</div>`).join("");
+  $(".lg").innerHTML = S.types.map(x => `<span><u style="background:${x.color}"></u>${esc(x.name)}</span>`).join("");
+  panel();
+  $("#scr").onscroll = title;
+  if (st === null) toDay(sel, view.y); else $("#scr").scrollTop = st;
+  title();
+}
+const toDay = (d, y) => { const s = $("#scr"), r = x => Math.floor(dayDiff(W0, x) / 7); s.scrollTop = y !== undefined ? y : Math.max(r(d.slice(0, 8) + "01"), r(d) + 1 - Math.floor(s.clientHeight / ROW)) * ROW; };
+function title() { const s = $("#scr"); if (!s) return; view.y = s.scrollTop; const d = addDay(W0, (Math.round(s.scrollTop / ROW) + 2) * 7 + 3); $("#mt").textContent = d.slice(0, 4) + "年" + +d.slice(5, 7) + "月"; }
+function panel() {
+  const list = eventsOn(EV, sel), P = planDay(S, EV, sel), hol = holName(sel);
+  $("#pan").innerHTML = `<div class=dh>${mdw(sel)}${hol ? ` <span class=sub>${hol}</span>` : ""}</div>` + (list.length ? list.map(e => {
+    const p = P[e.id], n = dayDiff(e.start, lastDay(e)) + 1, i = dayDiff(e.start, sel) + 1, tm = e.allDay ? "終日" : e.start.slice(0, 10) === sel ? hm(e.start) : "";
+    const g = !p || p.same ? "" : p.need ? "<span class=warn>移動時間を入れる</span>" : (p.begin ? (p.late ? "準備 " : "起きる ") + `<b>${hm(p.begin)}</b><br>` : "") + `出る <b>${hm(p.leave)}</b>`;
+    return `<button class=c data-a=open data-id="${esc(e.id)}"><span class=tm>${tm}</span><span class=k style="background:${typeOf(S, e.type).color}"></span><span class=nm>${esc(e.title)}<br><span class=sub>${esc([n > 1 ? i + "日目 / " + n + "日" : "", e.place].filter(Boolean).join("・")) || typeOf(S, e.type).name}</span></span><span class=gt>${g}</span></button>`;
+  }).join("") : '<div class=note>予定なし</div>');
+}
+
+function detail() {
+  const e = EV.find(x => x.id === view.id); if (!e) return pop();
+  const d = view.d, p = planDay(S, EV, d)[e.id], ty = typeOf(S, e.type), L = [];
+  const when = e.allDay ? mdw(e.start) + (e.end > e.start ? " 〜 " + mdw(e.end) : "") : e.start.slice(0, 10) === e.end.slice(0, 10) ? hm(e.start) + " 〜 " + hm(e.end) : mdw(e.start) + hm(e.start) + " 〜 " + mdw(e.end) + hm(e.end);
+  if (p && p.leave) {
+    if (p.begin && !p.late && ty.every > 0 && ty.lead > 0) L.push([addMin(p.begin, -ty.lead), "アラーム", hm(p.begin) + "まで" + ty.every + "分おき"]);
+    p.steps.forEach((s, i) => L.push([s.t, i === 0 && p.late ? "準備を始める" : s.name, i === 0 && p.late ? s.name + " " + s.min + "分" : s.min + "分", i === 0]));
+    L.push([p.leave, "出る", "移動 " + p.move + "分", 1]); if (p.early) L.push([p.arrive, "着く", p.early + "分前"]); L.push([e.start, e.title, hm(e.end) + " まで"]);
+  }
+  $("#app").innerHTML = top3(backB, mdw(d), e.ro ? "" : "<button data-a=edit>編集</button>") + `<div class=sc><div class=bx style="padding:13px 14px;display:flex;gap:11px"><span class=k style="background:${ty.color}"></span><div style="min-width:0"><b style="font-size:18px;overflow-wrap:anywhere">${esc(e.title)}</b><div class=sub>${when}${e.place ? "・" + esc(e.place) : ""}</div></div></div>` +
+    (L.length ? `<div class=h>この日の流れ</div><div class=bx style="padding:16px 14px 4px">${L.map(x => `<div class="tl${x[3] ? " x" : ""}"><b>${hm(x[0])}</b><span class=p></span><b>${esc(x[1])}</b><span class=sub>${esc(x[2])}</span></div>`).join("")}</div>` : p && p.need ? '<div class=note>移動時間を入れると、起きる・出る時間が出ます</div><button class=btn data-a=edit>移動時間を入れる</button>' : p && p.same ? '<div class=note>前の予定と同じ場所なので、「出る」はありません</div>' : "") +
+    (e.ro ? '<div class=note>くり返しの予定は、作ったアプリで直してください</div>' : "") + "</div>";
+}
+
+function newEvent() { const t = nowT(), h = sel === today() ? Math.min(22, +t.slice(11, 13) + 1) : 10; return { id: null, title: "", type: S.types[0].id, allDay: false, start: sel + "T" + p2(h) + ":00", end: sel + "T" + p2(h + 1) + ":00", place: "", move: null, early: null, prep: null }; }
+function edit() {
+  const e = view.e, ty = typeOf(S, e.type), kn = S.places[placeKey(e)], sp = e.start.slice(0, 10), ep = e.end.slice(0, 10);
+  const dep = ty.depart && !e.allDay, pv = dep ? planDay(S, EV.filter(x => x.id !== e.id).concat([Object.assign({}, e, { id: "_" })]), sp)._ : null;
+  const y = $(".sc") && view.drawn ? $(".sc").scrollTop : 0; view.drawn = 1;
+  $("#app").innerHTML = top3('<button data-a=pop style="font-weight:400">やめる</button>', e.id ? "予定を編集" : "予定を追加") + `<div class=sc><div class=bx><label class=r><span class=sub>予定</span><input class=f data-f=title value="${esc(e.title)}" placeholder="名前" enterkeyhint=done></label><div class=r><div class=chs>${S.types.map(t => `<button class="ch${t.id === ty.id ? " on" : ""}" ${t.id === ty.id ? `style="background:${t.color}"` : ""} data-a=pick data-k="${t.id}">${esc(t.name)}</button>`).join("")}</div></div></div>
+<div class=bx><button class=r data-a=allday><span class="sub n">終日</span><span class="sw${e.allDay ? " on" : ""}"></span></button><div class=r><span class="sub n">始まり</span><input type=date data-f=sd value="${sp}">${e.allDay ? "" : `<input type=time data-f=st value="${e.start.slice(11)}">`}</div><div class=r><span class="sub n">終わり</span><input type=date data-f=ed value="${ep}">${e.allDay ? "" : `<input type=time data-f=et value="${e.end.slice(11)}">`}</div></div>
+<div class=bx><label class=r><span class=sub>場所</span><input class=f data-f=place value="${esc(e.place)}" placeholder="駅の名前など" enterkeyhint=done></label>${dep ? `<label class=r><span class="sub n">移動</span><input class=num type=text inputmode=numeric data-f=move value="${e.move === null ? "" : e.move}" placeholder="${kn === undefined ? "—" : kn}">分</label><button class=r data-a=yahoo><span class="sub n">${kn !== undefined && e.move === null ? "前に入れた時間" : ""}</span><span class=lk>乗換案内で調べる</span></button><label class=r><span class="sub n">早めに着く</span><input class=num type=text inputmode=numeric data-f=early value="${e.early === null ? "" : e.early}" placeholder="${ty.early}">分</label><div class=r><span class="sub n">準備</span><div class=sg>${[["", "自動"], ["full", "あり"], ["none", "なし"]].map(x => `<button data-a=prep data-k="${x[0]}" class="${(e.prep || "") === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div></div>` : ""}</div>
+<div id=pv>${pvHtml(pv)}</div><button class=btn data-a=save>${e.id ? "保存" : "追加"}</button>${e.id ? '<button class="btn del" data-a=del>予定を削除</button>' : ""}</div>`;
+  $(".sc").scrollTop = y;
+}
+const pvHtml = p => (p && p.leave ? `<div class=bx style="padding:11px 14px;text-align:center">${p.begin ? `<span class=sub>${p.late ? "準備を始める" : "起きる"}</span> <b style="font-size:23px;margin-right:18px">${hm(p.begin)}</b>` : ""}<span class=sub>出る</span> <b style="font-size:23px">${hm(p.leave)}</b></div>` : "");
+const numIn = v => { const s = v.normalize("NFKC").trim(); return s === "" ? null : /^\d{1,3}$/.test(s) ? +s : undefined; };
+function readEdit(ev) { // 入力欄 → 予定。始まりを動かしたら、長さを保って終わりも動かす
+  const e = view.e, f = ev.dataset.f, v = ev.value;
+  if (f === "title" || f === "place") e[f] = v;
+  else if (f === "move" || f === "early") { const n = numIn(v); if (n !== undefined) e[f] = n; }
+  else if (f === "sd" || f === "st") { if (!v) return edit(); const o = e.start; e.start = f === "sd" ? v + o.slice(10) : o.slice(0, 11) + v; const m = (toMs(e.end) - toMs(o)) / 60000; e.end = addMin(e.start, m).slice(0, o.length); edit(); }
+  else if (f === "ed" || f === "et") { if (!v) return edit(); e.end = f === "ed" ? v + e.end.slice(10) : e.end.slice(0, 11) + v; if (f === "et" && e.end < e.start && e.end.slice(0, 10) === e.start.slice(0, 10)) e.end = addDay(e.end.slice(0, 10), 1) + e.end.slice(10); edit(); }
+}
+function saveEvent() {
+  LS.set("draft", null);
+  const e = clone(view.e); e.title = e.title.trim(); e.place = e.place.trim();
+  if (!e.title) return toast("予定の名前を入れてください", 1);
+  if (e.end < e.start) return toast("終わりが始まりより前です", 1);
+  const old = e.id ? EV.find(x => x.id === e.id) : null, tmp = e.id || "tmp" + Date.now(), S0 = clone(S), k = placeKey(e);
+  const learn = e.move !== null && !e.allDay && typeOf(S, e.type).depart && S.places[k] !== e.move;
+  if (learn) S.places[k] = e.move; // 場所ごとに覚える（次から自動で入る）
+  EV = EV.filter(x => x.id !== tmp).concat([Object.assign({}, e, { id: tmp })]); sel = e.start.slice(0, 10); keep();
+  back = []; view = { v: "home" }; draw();
+  push({ action: "save", event: Object.assign({}, e) }, r => { EV = EV.map(x => (x.id === tmp ? r.event : x)); toast("保存しました"); }, () => { EV = EV.filter(x => x.id !== tmp).concat(old ? [old] : []); })
+    .then(ok => { if (learn && ok) push({ action: "settings", settings: S }, null, () => { S.places = S0.places; }); else if (learn) S.places = S0.places; });
+}
+function yahoo() {
+  const e = view.e, to = e.place.trim(); if (!S.station) return stationSheet();
+  if (!to) return toast("場所を入れてください", 1);
+  const a = addMin(e.start, -(e.early !== null ? e.early : typeOf(S, e.type).early));
+  LS.set("draft", { e, at: Date.now() }); // 乗換案内を見ている間に画面が閉じても、入力の途中から続けられるように
+  location.href = "https://transit.yahoo.co.jp/search/result?" + new URLSearchParams({ from: S.station, to, y: a.slice(0, 4), m: a.slice(5, 7), d: a.slice(8, 10), hh: a.slice(11, 13), m1: a[14], m2: a[15], type: 4 });
+}
+function sheet(h) { $("#sh").innerHTML = "<div>" + h + "</div>"; $("#sh").className = "on"; } const unsheet = () => { $("#sh").className = ""; $("#sh").innerHTML = ""; };
+const stationSheet = () => sheet(`<div class=h style="margin-top:0">家から乗る駅</div><div class=bx><label class=r><span class=sub>駅</span><input class=f id=stn value="${esc(S.station)}" placeholder="例：東京"></label></div><button class=btn data-a=stnok>決定</button>`);
+
+const COLS = ["#82ce97", "#5fc3b5", "#7fb8e6", "#8d9fe0", "#b79ad8", "#e79ac0", "#ee8f86", "#efaa6b", "#e3c04f", "#a3aeb8"];
+const sumOf = t => t.steps.reduce((a, x) => a + x[1], 0);
+function types() {
+  $("#app").innerHTML = top3(backB, "予定の種類") + `<div class=sc><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>乗換案内</div><div class=bx><button class=r data-a=station><span class=n>家から乗る駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div></div>`;
+}
+function type() {
+  const t = view.t, y = $(".sc") && view.drawn ? $(".sc").scrollTop : 0; view.drawn = 1;
+  $("#app").innerHTML = top3('<button data-a=pop style="font-weight:400">やめる</button>', view.isNew ? "種類を追加" : t.name) + `<div class=sc><div class=bx><label class=r><span class=sub>名前</span><input class=f data-g=name value="${esc(t.name)}" maxlength=12></label></div><div class=h>色</div><div class=bx><div class=cs>${COLS.map(c => `<button aria-label="${c}" class="${c === t.color ? "on" : ""}" style="background:${c}" data-a=col data-k="${c}"></button>`).join("")}</div></div>
+<div class=h>時間</div><div class=bx><button class=r data-a=dep><span class=n>出発の計算をする</span><span class="sw${t.depart ? " on" : ""}"></span></button>${t.depart ? `<label class=r><span class=n>早めに着く</span><input class=num type=text inputmode=numeric data-g=early value="${t.early}">分</label>` : ""}</div>` + (t.depart ? `<div class=h>準備の段取り　合計 <span id=sum>${sumOf(t)}</span>分</div><div class=bx>${t.steps.map((x, i) => `<div class=r><button class=mv data-a=up data-i=${i} ${i ? "" : "disabled"} aria-label="上へ">↑</button><input class=f style="text-align:left" data-s=0 data-i=${i} value="${esc(x[0])}" maxlength=14><button class="sub" data-a=morn data-i=${i} style="padding:5px 8px;border-radius:8px;${x[2] ? "background:var(--soft);color:var(--t);font-weight:700" : "opacity:.45"}">朝だけ</button><input class=num style="width:38px" type=text inputmode=numeric data-s=1 data-i=${i} value="${x[1]}">分<button class=cp data-a=rm data-i=${i} style="padding:8px 2px" aria-label="消す">×</button></div>`).join("")}<button class="r lk" data-a=addstep>＋ 段取りを追加</button></div><div class=note>「朝だけ」は、昼12時より後に出る日は省きます</div><div class=h>起きるアラーム</div><div class=bx><label class=r><span class=n>鳴らし始め</span><input class=num type=text inputmode=numeric data-g=lead value="${t.lead}">分前</label><label class=r><span class=n>間隔</span><input class=num type=text inputmode=numeric data-g=every value="${t.every}">分おき</label></div>` : "") +
+    `<button class=btn data-a=savetype>${view.isNew ? "追加" : "保存"}</button>${!view.isNew && S.types.length > 1 ? '<button class="btn del" data-a=deltype>種類を削除</button>' : ""}</div>`;
+  $(".sc").scrollTop = y;
+}
+function saveSettings(S1, extra, msg) { const S0 = S, E0 = EV; S = S1; if (extra) EV = EV.map(e => (e.type === extra[0] ? Object.assign({}, e, { type: extra[1] }) : e)); keep(); return push(Object.assign({ action: "settings", settings: S }, extra ? { moveType: extra } : {}), () => toast(msg || "保存しました"), () => { S = S0; EV = E0; if (view.v === "types") draw(); }); }
+
+function setup() { $("#app").innerHTML = top3("<span></span>", "カレンダー") + '<div class=sc><div class=h>接続コード</div><div style="padding:14px 16px 0"><textarea id=code placeholder="コードを貼り付け" autocapitalize=off autocomplete=off spellcheck=false></textarea></div><button class=btn data-a=connect>つなぐ</button><div class=note>コードは人に見せないでください</div></div>'; }
+
+document.addEventListener("click", ev => {
+  if (ev.target.id === "sh") return unsheet();
+  const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return;
+  const a = b.dataset.a, k = b.dataset.k, i = +b.dataset.i, e = view.e, t = view.t;
+  const F = {
+    pop, today() { sel = today(); home(true); toDay(sel); title(); },
+    day() { const o = document.querySelector(".d.s"); if (o) o.classList.remove("s"); sel = b.dataset.d; b.classList.add("s"); panel(); $("#pan").scrollTop = 0; },
+    open() { if (b.dataset.id.startsWith("tmp")) return toast("保存しています"); go({ v: "detail", id: b.dataset.id, d: sel }); }, add() { go({ v: "edit", e: newEvent() }); },
+    edit() { go({ v: "edit", e: clone(EV.find(x => x.id === view.id)) }); },
+    pick() { e.type = k; edit(); }, prep() { e.prep = k || null; edit(); }, save: saveEvent, yahoo,
+    allday() { e.allDay = !e.allDay; if (e.allDay) { e.start = e.start.slice(0, 10); e.end = e.end.slice(0, 10); } else { e.start += "T10:00"; e.end += "T11:00"; } edit(); },
+    del() { sheet(`<div class=dh>「${esc(e.title)}」を削除しますか</div><button class=btn style="background:var(--red)" data-a=delok>削除</button><button class="btn del" style="color:var(--sub)" data-a=no>やめる</button>`); },
+    no: unsheet, delok() { unsheet(); const o = EV.find(x => x.id === e.id); EV = EV.filter(x => x.id !== e.id); back = []; view = { v: "home" }; draw(); push({ action: "del", id: e.id }, () => toast("削除しました"), () => { EV.push(o); }); },
+    types() { go({ v: "types" }); }, station: stationSheet, stnok() { const s = $("#stn").value.trim(); unsheet(); const S1 = clone(S); S1.station = s; saveSettings(S1); if (view.v === "types") draw(); },
+    type() { go({ v: "type", t: clone(S.types.find(x => x.id === k)) }); }, newtype() { go({ v: "type", isNew: 1, t: Object.assign(clone(DEFAULTS.types[0]), { id: "t" + Date.now().toString(36), name: "", color: COLS.find(c => !S.types.some(x => x.color === c)) || COLS[0] }) }); },
+    col() { t.color = k; type(); }, dep() { t.depart = !t.depart; type(); }, up() { t.steps.splice(i - 1, 0, t.steps.splice(i, 1)[0]); type(); }, rm() { t.steps.splice(i, 1); type(); }, morn() { t.steps[i][2] = t.steps[i][2] ? 0 : 1; type(); }, addstep() { t.steps.push(["", 10, 0]); type(); },
+    savetype() { t.name = t.name.trim(); if (!t.name) return toast("名前を入れてください", 1); t.steps = t.steps.filter(x => x[0].trim()); const S1 = clone(S); if (view.isNew) S1.types.push(t); else S1.types = S1.types.map(x => (x.id === t.id ? t : x)); saveSettings(S1); pop(); },
+    deltype() { sheet(`<div class=dh>「${esc(t.name)}」の予定を移す先</div><div class=bx>${S.types.filter(x => x.id !== t.id).map(x => `<button class=r data-a=mvtype data-k="${x.id}"><span class=sq style="background:${x.color}"></span><span class=n>${esc(x.name)}</span></button>`).join("")}</div><button class="btn del" style="color:var(--sub)" data-a=no>やめる</button>`); },
+    mvtype() { unsheet(); const S1 = clone(S); S1.types = S1.types.filter(x => x.id !== t.id); saveSettings(S1, [t.id, k], "削除しました"); pop(); },
+    async connect() { const c = decode($("#code").value); if (!c) return toast("コードを確かめてください", 1); CONN = c; b.textContent = "つないでいます…"; const r = await api(Object.assign({ action: "load" }, span())); if (!r.ok) { CONN = null; b.textContent = "つなぐ"; return toast(r.error === "net" ? "通信できませんでした" : "コードが合いません", 1); } LS.set("conn", c); EV = r.events; if (r.settings) S = r.settings; keep(); view = { v: "home" }; draw(); },
+  };
+  if (F[a]) F[a]();
+});
+document.addEventListener("input", ev => {
+  const x = ev.target, t = view.t;
+  if (x.dataset.f && !/^[se][dt]$/.test(x.dataset.f)) { readEdit(x); const e = view.e, m = document.querySelector("[data-f=move]"); if (m) { const kn = S.places[placeKey(e)]; m.placeholder = kn === undefined ? "—" : kn; $("#pv").innerHTML = pvHtml(planDay(S, EV.filter(z => z.id !== e.id).concat([Object.assign({}, e, { id: "_" })]), e.start.slice(0, 10))._); } }
+  if (x.dataset.g) { if (x.dataset.g === "name") t.name = x.value; else { const n = numIn(x.value); if (n !== undefined) t[x.dataset.g] = n || 0; } }
+  if (x.dataset.s) { const s = t.steps[+x.dataset.i]; if (x.dataset.s === "0") s[0] = x.value; else { const n = numIn(x.value); if (n !== undefined) { s[1] = n || 0; $("#sum").textContent = sumOf(t); } } }
+});
+document.addEventListener("change", ev => { if (/^[se][dt]$/.test(ev.target.dataset.f || "")) readEdit(ev.target); });
+let day0 = today();
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (day0 !== today()) { if (sel === day0) sel = today(); day0 = today(); if (view.v === "home") { delete view.y; home(); } } load(); });
+if (!CONN) view = { v: "setup" };
+else { const d = LS.get("draft"); if (d && Date.now() - d.at < 3600000) { sel = d.e.start.slice(0, 10); back = [{ v: "home" }]; view = { v: "edit", e: d.e }; } }
+draw(); load();
+</script></body></html>
