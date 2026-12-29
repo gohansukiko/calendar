@@ -306,7 +306,7 @@ function wheel(ttl, val, mode, cb) {
 }
 let WH, DL;
 function dialog(t, ok, f) { DL = f; $("#sh").innerHTML = `<div role=alertdialog aria-modal=true><p>${t}</p><div class=db><button data-a=no>戻る</button><button class=del data-a=dlok>${ok}</button></div></div>`; $("#sh").className = "on dlg"; }
-// 場所の候補：入力が止まってから Yahoo! の検索に直接聞く（Client ID は Apps Script から受け取り、この端末の中だけに置く）。だめなときは Apps Script 経由で聞く
+// 場所の候補：入力が止まってから Yahoo! の検索に直接聞く（Client ID は Apps Script から受け取り、この端末の中だけに置く）。遅いとき・だめなときは Apps Script 経由で同じことを聞く
 // 1件の形：[種別（履歴・駅・建物・住所）, 名前, "", 住所, [最寄駅, …]]。最寄駅は3つまで。駅には付かない。同じ言葉は開いている間だけ覚えておく
 let PL = [], NET = [], sgTo = "", sgT, sgN = 0; const SGC = {};
 function ask(q, kinds, to) {
@@ -316,7 +316,7 @@ function ask(q, kinds, to) {
   if (q.length < 2) return put([]);
   if (SGC[k]) return put(SGC[k]);
   put(NET); // 届くまでは、前の候補を出したままにする
-  sgT = setTimeout(async () => { const l = await findPlaces(q, kinds); if (l) put(SGC[k] = l); }, YID ? 250 : 400);
+  sgT = setTimeout(async () => { const l = await findPlaces(q, kinds); if (l) put(SGC[k] = l); }, 300);
 }
 // 前に入れた場所（新しい順に3つまで）。通信しないので、すぐ出せる
 function histPl(q) {
@@ -329,14 +329,21 @@ function histPl(q) {
 // 略称の読み替え（最初の言葉だけ）
 const AL = [["サイゼ", "サイゼリヤ"], ["サイゼリア", "サイゼリヤ"], ["ミスド", "ミスタードーナツ"], ["ファミマ", "ファミリーマート"], ["ケンタ", "ケンタッキー"], ["ロイホ", "ロイヤルホスト"], ["ドンキ", "ドン・キホーテ"], ["びくドン", "びっくりドンキー"], ["カラ館", "カラオケ館"]];
 const alias = q => { const p = q.split(/\s+/), w = nz(p[0]); for (const [k, f] of AL) if (w === nz(k) || (w.indexOf(nz(k)) === 0 && nz(f).indexOf(w) === 0)) { p[0] = f; break; } return p.join(" "); };
-async function findPlaces(q, kinds) {
+// 直接聞いて 1.2秒たっても届かないときは Apps Script 経由でも聞いて、先に届いたほうを使う。そのあと30秒は Apps Script 経由だけで聞く（遅いところへ続けて聞かない）
+let yBad = 0;
+function findPlaces(q, kinds) {
   q = alias(q).slice(0, 60);
-  if (YID) { const l = await ySearch(q, kinds).catch(() => null); if (l) return l; }
-  const r = await api({ action: "place", q, kinds }); return r.ok && Array.isArray(r.list) ? r.list : null;
+  const via = get => ySearch(q, kinds, get).catch(() => null);
+  if (!YID || Date.now() - yBad < 30000) return via(yGas);
+  return new Promise(res => {
+    let left = 1, fin = 0, t = setTimeout(() => go(), 1200);
+    const end = l => { left--; if (!fin && (l || !left)) { fin = 1; res(l); } }, go = () => { if (!t) return; clearTimeout(t); t = 0; yBad = Date.now(); left++; via(yGas).then(end); };
+    via(yDirect).then(l => { if (l) clearTimeout(t); else go(); end(l); });
+  });
 }
 // Yahoo! の応答は、この画面の中身（接続コードなど）に触れない隔離した枠の中で受け取る。だめだった分は null
 const YL = "https://map.yahooapis.jp/search/local/V1/localSearch", YG = "https://map.yahooapis.jp/geocode/V1/geoCoder";
-const YSRC = '<scr' + 'ipt>onmessage=function(e){if(e.source!==parent)return;var id=e.data.id,urls=e.data.urls,out=urls.map(function(){return null}),n=urls.length;urls.forEach(function(u,i){var cb="y"+id+"_"+i,s=document.createElement("script"),fin=0;function done(d){if(fin)return;fin=1;out[i]=d&&typeof d==="object"?d:null;try{delete window[cb]}catch(x){}s.remove();if(!--n)parent.postMessage({id:id,out:out},"*")}window[cb]=done;s.onerror=s.onload=function(){done(null)};s.src=u+"&callback="+cb;document.head.appendChild(s);setTimeout(function(){done(null)},2500)})}<\/script>';
+const YSRC = '<scr' + 'ipt>onmessage=function(e){if(e.source!==parent)return;var id=e.data.id,urls=e.data.urls,out=urls.map(function(){return null}),n=urls.length;urls.forEach(function(u,i){var cb="y"+id+"_"+i,s=document.createElement("script"),fin=0;function done(d){if(fin)return;fin=1;out[i]=d&&typeof d==="object"?d:null;s.remove();if(!--n)parent.postMessage({id:id,out:out},"*")}window[cb]=done;s.onerror=s.onload=function(){done(null)};s.src=u+"&callback="+cb;document.head.appendChild(s);setTimeout(function(){done(null)},3000)})}<\/script>';
 let yf = null, yfP = null, yN = 0; const yW = {};
 let yget = urls => new Promise(res => {
   if (!yfP) yfP = new Promise(ok => { yf = document.createElement("iframe"); yf.setAttribute("sandbox", "allow-scripts"); yf.style.display = "none"; yf.onload = ok; yf.srcdoc = YSRC; document.body.appendChild(yf); });
@@ -344,7 +351,9 @@ let yget = urls => new Promise(res => {
   yfP.then(() => yf.contentWindow.postMessage({ id, urls }, "*"));
 });
 addEventListener("message", e => { if (!yf || e.source !== yf.contentWindow || !e.data || !yW[e.data.id] || !Array.isArray(e.data.out)) return; const f = yW[e.data.id]; delete yW[e.data.id]; f(e.data.out); });
-const yurl = (u, p) => u + "?" + new URLSearchParams(Object.assign({ appid: YID, output: "jsonp" }, p));
+// 聞くことの形：[["local"（店・建物・駅）か "geo"（住所）, 項目], …]。答えは同じ順で、だめだった分は null
+const yDirect = reqs => yget(reqs.map(r => (r[0] === "geo" ? YG : YL) + "?" + new URLSearchParams(Object.assign({ appid: YID, output: "jsonp" }, r[1]))));
+const yGas = reqs => api({ action: "y", reqs }).then(r => (r.ok && Array.isArray(r.out) ? r.out : reqs.map(() => null)));
 const arr = v => (Array.isArray(v) ? v : v ? [v] : []);
 const ent = s => String(s === null || s === undefined ? "" : s).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
 const stOf = f => { const seen = {}, l = []; arr((f.Property || {}).Station).forEach(s => { const n = ent(s.Name); if (n && !seen[n]) { seen[n] = 1; l.push(n); } }); return l.slice(0, 3); }; // 同じ駅が出口ちがいで重なるので、駅名でまとめる
@@ -357,21 +366,21 @@ function locate() {
   if (Date.now() - locAt > 300000) { locAt = Date.now(); locP = new Promise(res => { navigator.geolocation.getCurrentPosition(p => { LOC = { lat: p.coords.latitude, lon: p.coords.longitude }; res(); }, () => res(), { maximumAge: 600000, timeout: 8000 }); setTimeout(res, 1200); }); }
   return locP;
 }
-async function here() {
+async function here(get) {
   await locate(); if (LOC) return LOC;
   const a = (S.home || "").trim(), c = LS.get("hll"); if (!a) return null;
   if (c && c.a === a) return c.ll;
-  const r = await yget([yurl(YG, { query: a, results: 1 })]), ll = llOf(arr((r[0] || {}).Feature)[0] || {});
+  const r = await get([["geo", { query: a, results: 1 }]]), ll = llOf(arr((r[0] || {}).Feature)[0] || {});
   if (r[0]) LS.set("hll", { a, ll }); return ll;
 }
-async function ySearch(text, kinds) {
-  const want = k => kinds.includes(k), addr = /[都道府県市区町村]|\d/.test(text), isSt = /駅$/.test(text), loc = await here(), reqs = [], at = {};
-  const add = (k, u, p) => { at[k] = reqs.length; reqs.push(yurl(u, p)); };
-  if (want("建物") || (want("駅") && isSt)) { add("far", YL, { query: text, sort: "match", results: 20, detail: "full" }); if (loc) add("near", YL, { query: text, lat: loc.lat, lon: loc.lon, dist: 20, sort: "dist", results: 20, detail: "full" }); } // 既定の並びだと名前の合う場所が上に来ないので、合う順（match）で聞く
-  if (want("駅") && !isSt) add("sta", YL, { query: text + "駅", sort: "match", results: 10, detail: "full" }); // 「新宿」でも駅が出るように、「駅」を付けた言葉でも聞く
-  if (want("住所") && addr) add("geo", YG, { query: text, results: 3 });
+async function ySearch(text, kinds, get) {
+  const want = k => kinds.includes(k), addr = /[都道府県市区町村]|\d/.test(text), isSt = /駅$/.test(text), loc = await here(get), reqs = [], at = {};
+  const add = (k, u, p) => { at[k] = reqs.length; reqs.push([u, p]); };
+  if (want("建物") || (want("駅") && isSt)) { add("far", "local", { query: text, sort: "match", results: 20, detail: "full" }); if (loc) add("near", "local", { query: text, lat: loc.lat, lon: loc.lon, dist: 20, sort: "dist", results: 20, detail: "full" }); } // 既定の並びだと名前の合う場所が上に来ないので、合う順（match）で聞く
+  if (want("駅") && !isSt) add("sta", "local", { query: text + "駅", sort: "match", results: 10, detail: "full" }); // 「新宿」でも駅が出るように、「駅」を付けた言葉でも聞く
+  if (want("住所") && addr) add("geo", "geo", { query: text, results: 3 });
   if (!reqs.length) return [];
-  const res = await yget(reqs); if (res.every(r => !r)) return null;
+  const res = await get(reqs); if (res.every(r => !r)) return null;
   const F = k => (at[k] === undefined ? [] : arr((res[at[k]] || {}).Feature)), sta = [], bld = [], adr = [], seen = {}, base = text.replace(/駅$/, ""), key = s => s.replace(/[\s　]/g, "").replace(/[（(][^（()）]*[)）]$/, "");
   const rank = n => (n === text || n === base ? 0 : n.indexOf(base) === 0 ? 1 : 2);
   F("sta").map(f => [f, 1, 0]).concat(F("near").map(f => [f, 0, 1]), F("far").map(f => [f, 0, 0])).forEach(([f, only, near]) => {
@@ -386,7 +395,7 @@ async function ySearch(text, kinds) {
   sta.sort((a, b) => a.r - b.r || a.d - b.d); bld.sort((a, b) => a.g - b.g || (a.g < 2 ? a.d - b.d : 0)); // 名前がぴったりの場所 → 近くの場所（近い順）→ そのほか
   const geo = F("geo").slice(0, 2).map(f => ({ name: ent((f.Property || {}).Address || f.Name), ll: llOf(f) })).filter(g => g.name && g.ll);
   if (geo.length) { // 住所には最寄駅が付かないので、その場所のすぐ近くの施設の最寄駅を使う
-    const near = c => yget(geo.map(g => yurl(YL, Object.assign({ lat: g.ll.lat, lon: g.ll.lon, dist: 1, sort: "dist", results: 5, detail: "full" }, c))));
+    const near = c => get(geo.map(g => ["local", Object.assign({ lat: g.ll.lat, lon: g.ll.lon, dist: 1, sort: "dist", results: 5, detail: "full" }, c)]));
     let nr = await near({}); if (!nr.some(r => arr((r || {}).Feature).length)) nr = await near({ query: "駅" });
     geo.forEach((g, i) => { const f = arr((nr[i] || {}).Feature).filter(z => stOf(z).length)[0], x = ["住所", g.name, "", ""]; if (f) x.push(stOf(f)); adr.push(x); });
   }
