@@ -446,13 +446,15 @@ function saveEvent() {
   push({ action: "save", event: Object.assign({}, e) }, r => { EV = EV.map(x => (x.id === tmp ? r.event : x)); toast("保存しました"); }, () => { EV = EV.filter(x => x.id !== tmp).concat(old ? [old] : []); })
     .then(ok => { if (learn && ok) push({ action: "settings", settings: S }, null, () => { S.places = S0.places; }); else if (learn) S.places = S0.places; if (ok && ex.length) saveMany(ex, 1); });
 }
-// Yahoo!乗換案内を開く：着きたい時刻（始まり − 早めに着く）で調べる
+// Yahoo!乗換案内のアプリを開く：着きたい時刻（始まり − 早めに着く）で調べる
+// アプリ用の形（from・to・d＝年月日・t＝時分・type＝4（到着））。Web 版の形（y・m・d・hh…）は、アプリが日時を読まず今の時刻で調べてしまう
+const yUrl = (from, to, at) => "ytransit://conditions?" + String(new URLSearchParams({ from, to, d: at.slice(0, 10).replace(/-/g, ""), t: at.slice(11, 13) + at.slice(14, 16), type: 4 })).replace(/\+/g, "%20");
 function yahoo() {
   const e = view.e, to = e.place.trim(); if (!S.home && !S.station) return go({ v: "base", h: { home: "", station: "" } });
   if (!to) return toast("場所を入れてください", 1);
   const a = addMin(e.start, -(e.early !== null ? e.early : typeOf(S, e.type).early));
   LS.set("draft", { e, L: view.L || [], at: Date.now() }); // 乗換案内を見ている間に画面が閉じても、入力の途中から続けられるように（同時登録で選んだ日も）
-  location.href = "https://transit.yahoo.co.jp/search/result?" + new URLSearchParams({ from: S.home || S.station, to: e.st || to, y: a.slice(0, 4), m: a.slice(5, 7), d: a.slice(8, 10), hh: a.slice(11, 13), m1: a[14], m2: a[15], type: 4 });
+  location.href = yUrl(S.home || S.station, e.st || to, a);
 }
 function sheet(h) { $("#sh").innerHTML = "<div>" + h + "</div>"; $("#sh").className = "on"; } const unsheet = () => { $("#sh").className = ""; $("#sh").innerHTML = ""; };
 
