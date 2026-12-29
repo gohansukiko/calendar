@@ -68,6 +68,7 @@ textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;pa
 .fab{display:flex;align-items:center;justify-content:center;background:#fff;color:var(--t);border:2px solid var(--t);line-height:1;box-shadow:0 2px 10px #17301f33}.fab svg{width:28px;height:28px}.fab.hm{right:auto;left:16px}
 input::placeholder{font-weight:500;color:#a7b3ab}
 .bg{opacity:.24}.bg svg{display:block;flex:none;fill:none;stroke:#2c7a4c;stroke-width:12;stroke-linejoin:round;overflow:visible}
+.sgs{max-height:282px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.cr{flex:none;text-align:center;font-size:11px;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}.cr a{color:#a9b6ae;text-decoration:none}
 </style></head><body><div id="app"></div><div id="sh"></div><div id="to" role="status"></div>
 <script>
 "use strict";
@@ -148,7 +149,7 @@ const $ = s => document.querySelector(s), esc = s => String(s === null || s === 
 const clone = o => JSON.parse(JSON.stringify(o));
 const nowT = () => { const d = new Date(Date.now() + 9 * 3600000); return fromMs(d.getTime()); }; // 日本時間の今
 const today = () => nowT().slice(0, 10);
-let CONN = LS.get("conn"), S = LS.get("settings") || clone(DEFAULTS), EV = LS.get("events") || [], sel = today(), view = { v: "home" }, back = [], busy = 0, gen = 0;
+let CONN = LS.get("conn"), YID = LS.get("yid"), S = LS.get("settings") || clone(DEFAULTS), EV = LS.get("events") || [], sel = today(), view = { v: "home" }, back = [], busy = 0, gen = 0;
 const decode = c => { try { const s = atob(c.trim().replace(/-/g, "+").replace(/_/g, "/")), i = s.lastIndexOf("|"), u = s.slice(0, i), k = s.slice(i + 1); return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) && k.length > 20 ? { u, k } : null; } catch (e) { return null; } };
 async function api(q) {
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
@@ -161,10 +162,11 @@ async function load(loud) {
   const g = gen, r = await api(Object.assign({ action: "load" }, span()));
   if (g !== gen || busy) return; // 読んでいる間に書き込んだときは、古い結果を使わない
   if (!r.ok) { if (loud || r.error === "token") toast(r.error === "token" ? "接続コードが合いません" : "更新できませんでした", 1); return; }
-  EV = r.events; if (r.settings) S = r.settings; keep();
+  EV = r.events; if (r.settings) S = r.settings; setY(r); keep();
   if (view.v === "home") home(true);
 }
 const keep = () => { LS.set("events", EV); LS.set("settings", S); };
+const setY = r => { if (r.yid !== undefined) { YID = r.yid || null; LS.set("yid", YID); } }; // Yahoo! の Client ID（公開するファイルには入れない）
 // 先に画面を変えてから送る。だめだったときは元に戻して知らせる
 async function push(q, ok, fail) {
   busy++; gen++; const r = await api(q); busy--;
@@ -304,15 +306,92 @@ function wheel(ttl, val, mode, cb) {
 }
 let WH, DL;
 function dialog(t, ok, f) { DL = f; $("#sh").innerHTML = `<div role=alertdialog aria-modal=true><p>${t}</p><div class=db><button data-a=no>戻る</button><button class=del data-a=dlok>${ok}</button></div></div>`; $("#sh").className = "on dlg"; }
-// 場所の候補：入力が止まってから Apps Script に聞く（Apps Script が Yahoo! の検索を呼ぶ）。同じ言葉は開いている間だけ覚えておく
-// 1件の形：[種別（駅・建物・住所）, 名前, "", 住所, [最寄駅, …]]。最寄駅は3つまで。駅には付かない
-let PL = [], sgT, sgN = 0; const SGC = {};
+// 場所の候補：入力が止まってから Yahoo! の検索に直接聞く（Client ID は Apps Script から受け取り、この端末の中だけに置く）。だめなときは Apps Script 経由で聞く
+// 1件の形：[種別（履歴・駅・建物・住所）, 名前, "", 住所, [最寄駅, …]]。最寄駅は3つまで。駅には付かない。同じ言葉は開いている間だけ覚えておく
+let PL = [], NET = [], sgTo = "", sgT, sgN = 0; const SGC = {};
 function ask(q, kinds, to) {
-  clearTimeout(sgT); q = q.normalize("NFKC").trim(); const n = ++sgN, k = kinds.join() + "|" + q;
-  const put = l => { const b = $("#sg-" + to); if (n !== sgN || !b) return; PL = l; b.innerHTML = sgHtml(l, to); };
+  clearTimeout(sgT); q = q.normalize("NFKC").trim(); const n = ++sgN, k = kinds.join() + "|" + q, h = to === "place" ? histPl(q) : [];
+  if (to !== sgTo) { sgTo = to; NET = []; }
+  const put = l => { const b = $("#sg-" + to); if (n !== sgN || !b) return; NET = l; const hs = {}; h.forEach(x => { hs[x[1]] = 1; }); PL = h.concat(l.filter(x => !hs[x[1]])); b.innerHTML = sgHtml(PL, to); };
   if (q.length < 2) return put([]);
   if (SGC[k]) return put(SGC[k]);
-  sgT = setTimeout(async () => { const r = await api({ action: "place", q, kinds }); if (r.ok && Array.isArray(r.list)) put(SGC[k] = r.list); }, 400);
+  put(NET); // 届くまでは、前の候補を出したままにする
+  sgT = setTimeout(async () => { const l = await findPlaces(q, kinds); if (l) put(SGC[k] = l); }, YID ? 250 : 400);
+}
+// 前に入れた場所（新しい順に3つまで）。通信しないので、すぐ出せる
+function histPl(q) {
+  const t = nz(q), seen = {}, id = view.e && view.e.id; if (!t) return [];
+  return EV.slice().sort((a, b) => (a.start < b.start ? 1 : -1)).filter(x => x.place && x.id !== id && !seen[x.place] && (seen[x.place] = 1) && nz(x.place).includes(t)).slice(0, 3).map(x => {
+    const c = (x.cand || []).slice(); if (x.st && x.st !== x.place) { const i = c.indexOf(x.st); if (i >= 0) c.splice(i, 1); c.unshift(x.st); }
+    return c.length ? ["履歴", x.place, "", "", c] : ["履歴", x.place, "", ""];
+  });
+}
+// 略称の読み替え（最初の言葉だけ）
+const AL = [["サイゼ", "サイゼリヤ"], ["サイゼリア", "サイゼリヤ"], ["ミスド", "ミスタードーナツ"], ["ファミマ", "ファミリーマート"], ["ケンタ", "ケンタッキー"], ["ロイホ", "ロイヤルホスト"], ["ドンキ", "ドン・キホーテ"], ["びくドン", "びっくりドンキー"], ["カラ館", "カラオケ館"]];
+const alias = q => { const p = q.split(/\s+/), w = nz(p[0]); for (const [k, f] of AL) if (w === nz(k) || (w.indexOf(nz(k)) === 0 && nz(f).indexOf(w) === 0)) { p[0] = f; break; } return p.join(" "); };
+async function findPlaces(q, kinds) {
+  q = alias(q).slice(0, 60);
+  if (YID) { const l = await ySearch(q, kinds).catch(() => null); if (l) return l; }
+  const r = await api({ action: "place", q, kinds }); return r.ok && Array.isArray(r.list) ? r.list : null;
+}
+// Yahoo! の応答は、この画面の中身（接続コードなど）に触れない隔離した枠の中で受け取る。だめだった分は null
+const YL = "https://map.yahooapis.jp/search/local/V1/localSearch", YG = "https://map.yahooapis.jp/geocode/V1/geoCoder";
+const YSRC = '<scr' + 'ipt>onmessage=function(e){if(e.source!==parent)return;var id=e.data.id,urls=e.data.urls,out=urls.map(function(){return null}),n=urls.length;urls.forEach(function(u,i){var cb="y"+id+"_"+i,s=document.createElement("script"),fin=0;function done(d){if(fin)return;fin=1;out[i]=d&&typeof d==="object"?d:null;try{delete window[cb]}catch(x){}s.remove();if(!--n)parent.postMessage({id:id,out:out},"*")}window[cb]=done;s.onerror=s.onload=function(){done(null)};s.src=u+"&callback="+cb;document.head.appendChild(s);setTimeout(function(){done(null)},2500)})}<\/script>';
+let yf = null, yfP = null, yN = 0; const yW = {};
+let yget = urls => new Promise(res => {
+  if (!yfP) yfP = new Promise(ok => { yf = document.createElement("iframe"); yf.setAttribute("sandbox", "allow-scripts"); yf.style.display = "none"; yf.onload = ok; yf.srcdoc = YSRC; document.body.appendChild(yf); });
+  const id = ++yN; yW[id] = res; setTimeout(() => { if (yW[id]) { delete yW[id]; res(urls.map(() => null)); } }, 4000);
+  yfP.then(() => yf.contentWindow.postMessage({ id, urls }, "*"));
+});
+addEventListener("message", e => { if (!yf || e.source !== yf.contentWindow || !e.data || !yW[e.data.id] || !Array.isArray(e.data.out)) return; const f = yW[e.data.id]; delete yW[e.data.id]; f(e.data.out); });
+const yurl = (u, p) => u + "?" + new URLSearchParams(Object.assign({ appid: YID, output: "jsonp" }, p));
+const arr = v => (Array.isArray(v) ? v : v ? [v] : []);
+const ent = s => String(s === null || s === undefined ? "" : s).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+const stOf = f => { const seen = {}, l = []; arr((f.Property || {}).Station).forEach(s => { const n = ent(s.Name); if (n && !seen[n]) { seen[n] = 1; l.push(n); } }); return l.slice(0, 3); }; // 同じ駅が出口ちがいで重なるので、駅名でまとめる
+const llOf = f => { const c = String((f.Geometry || {}).Coordinates || "").split(","); return c.length === 2 && c[0] !== "" && isFinite(+c[0]) && isFinite(+c[1]) ? { lon: +c[0], lat: +c[1] } : null; };
+const kmOf = (a, b) => (a && b ? Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 91) : 1e9);
+// 近さの基準：現在地。取れないときは家の住所（座標はこの端末の中だけに覚える）
+let LOC = null, locP = null, locAt = 0;
+function locate() {
+  if (!navigator.geolocation) return Promise.resolve();
+  if (Date.now() - locAt > 300000) { locAt = Date.now(); locP = new Promise(res => { navigator.geolocation.getCurrentPosition(p => { LOC = { lat: p.coords.latitude, lon: p.coords.longitude }; res(); }, () => res(), { maximumAge: 600000, timeout: 8000 }); setTimeout(res, 1200); }); }
+  return locP;
+}
+async function here() {
+  await locate(); if (LOC) return LOC;
+  const a = (S.home || "").trim(), c = LS.get("hll"); if (!a) return null;
+  if (c && c.a === a) return c.ll;
+  const r = await yget([yurl(YG, { query: a, results: 1 })]), ll = llOf(arr((r[0] || {}).Feature)[0] || {});
+  if (r[0]) LS.set("hll", { a, ll }); return ll;
+}
+async function ySearch(text, kinds) {
+  const want = k => kinds.includes(k), addr = /[都道府県市区町村]|\d/.test(text), isSt = /駅$/.test(text), loc = await here(), reqs = [], at = {};
+  const add = (k, u, p) => { at[k] = reqs.length; reqs.push(yurl(u, p)); };
+  if (want("建物") || (want("駅") && isSt)) { add("far", YL, { query: text, sort: "match", results: 20, detail: "full" }); if (loc) add("near", YL, { query: text, lat: loc.lat, lon: loc.lon, dist: 20, sort: "dist", results: 20, detail: "full" }); } // 既定の並びだと名前の合う場所が上に来ないので、合う順（match）で聞く
+  if (want("駅") && !isSt) add("sta", YL, { query: text + "駅", sort: "match", results: 10, detail: "full" }); // 「新宿」でも駅が出るように、「駅」を付けた言葉でも聞く
+  if (want("住所") && addr) add("geo", YG, { query: text, results: 3 });
+  if (!reqs.length) return [];
+  const res = await yget(reqs); if (res.every(r => !r)) return null;
+  const F = k => (at[k] === undefined ? [] : arr((res[at[k]] || {}).Feature)), sta = [], bld = [], adr = [], seen = {}, base = text.replace(/駅$/, ""), key = s => s.replace(/[\s　]/g, "").replace(/[（(][^（()）]*[)）]$/, "");
+  const rank = n => (n === text || n === base ? 0 : n.indexOf(base) === 0 ? 1 : 2);
+  F("sta").map(f => [f, 1, 0]).concat(F("near").map(f => [f, 0, 1]), F("far").map(f => [f, 0, 0])).forEach(([f, only, near]) => {
+    const P = f.Property || {}, name = ent(f.Name), m = /^(.+?)駅(（.*）)?$/.exec(name), d = kmOf(loc, llOf(f));
+    if (m && arr(P.Genre).some(g => /駅/.test(g.Name))) { // 「新宿駅（JR）」「新宿駅（小田急）」… は「新宿」1つにまとめる
+      const n = m[1].split(/[\s　・]/).pop(); if (n && want("駅") && !seen["駅" + n]) { seen["駅" + n] = 1; sta.push({ x: ["駅", n, "", ent(P.Address)], r: rank(n), d }); } return;
+    }
+    if (only || !name || !want("建物") || seen["建" + key(name)]) return;
+    seen["建" + key(name)] = 1; const st = stOf(f), x = ["建物", name, "", ent(P.Address)]; if (st.length) x.push(st);
+    bld.push({ x, g: rank(name) ? (near ? 1 : 2) : 0, d });
+  });
+  sta.sort((a, b) => a.r - b.r || a.d - b.d); bld.sort((a, b) => a.g - b.g || (a.g < 2 ? a.d - b.d : 0)); // 名前がぴったりの場所 → 近くの場所（近い順）→ そのほか
+  const geo = F("geo").slice(0, 2).map(f => ({ name: ent((f.Property || {}).Address || f.Name), ll: llOf(f) })).filter(g => g.name && g.ll);
+  if (geo.length) { // 住所には最寄駅が付かないので、その場所のすぐ近くの施設の最寄駅を使う
+    const near = c => yget(geo.map(g => yurl(YL, Object.assign({ lat: g.ll.lat, lon: g.ll.lon, dist: 1, sort: "dist", results: 5, detail: "full" }, c))));
+    let nr = await near({}); if (!nr.some(r => arr((r || {}).Feature).length)) nr = await near({ query: "駅" });
+    geo.forEach((g, i) => { const f = arr((nr[i] || {}).Feature).filter(z => stOf(z).length)[0], x = ["住所", g.name, "", ""]; if (f) x.push(stOf(f)); adr.push(x); });
+  }
+  const s = sta.slice(0, want("建物") ? 3 : 8).map(o => o.x), b = bld.map(o => o.x);
+  return (addr && adr.length ? adr.concat(s, b) : s.concat(b, adr)).slice(0, 20);
 }
 const nz = t => t.normalize("NFKC").trim().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
 const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data-i=${i}><span class=kd>${x[0]}</span><span class=n><b>${esc(x[1])}</b>${x[4] ? `<span class=sub>最寄駅 ${esc(x[4][0])}</span>` : ""}</span></button>`).join("");
@@ -372,7 +451,7 @@ function sheet(h) { $("#sh").innerHTML = "<div>" + h + "</div>"; $("#sh").classN
 const COLS = ["#82ce97", "#5fc3b5", "#7fb8e6", "#8d9fe0", "#b79ad8", "#e79ac0", "#ee8f86", "#efaa6b", "#e3c04f", "#a3aeb8"];
 const sumOf = t => t.steps.reduce((a, x) => a + x[1], 0);
 function types() {
-  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div><div style="text-align:center;margin:26px 16px 0"><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a></div></div>`;
+  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div></div><div class=cr><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a></div>`;
 }
 function type() {
   const t = view.t, y = $(".sc") && view.drawn ? $(".sc").scrollTop : 0; view.drawn = 1;
@@ -403,7 +482,7 @@ document.addEventListener("click", ev => {
     when() { wheel(k === "start" ? "始まり" : "終わり", e[k], e.allDay ? "date" : "", v => { if (k === "start") { const m = toMs(e.end) - toMs(e.start); const s0 = e.start; e.start = v; e.end = fromMs(toMs(v) + m).slice(0, v.length); syncL(s0); } else e.end = v; edit(); }); }, whok() { WH(); },
     hist() { view.ho = !view.ho; edit(); },
     past() { const o = EV.find(x => x.id === b.dataset.id), d = e.start.slice(0, 10); const s0 = e.start; Object.assign(e, clone(o), { id: null, start: d + o.start.slice(10), end: fromMs(toMs(d + o.start.slice(10)) + toMs(o.end) - toMs(o.start)).slice(0, o.end.length) }); view.ho = 0; syncL(s0); edit(); },
-    sgp() { const x = PL[i]; if (!x) return; const st = x[4] ? x[4][0] : x[1]; clearTimeout(sgT); sgN++; if (b.dataset.to === "place") { e.place = x[1]; e.st = st; e.cand = x[4] || null; e.move = null; edit(); } else { view.h[b.dataset.to] = x[1]; if (b.dataset.to === "home" && x[4]) view.h.station = st; base(); } },
+    sgp() { const x = PL[i]; if (!x) return; const st = x[4] ? x[4][0] : x[1]; clearTimeout(sgT); sgN++; NET = []; if (b.dataset.to === "place") { e.place = x[1]; e.st = st; e.cand = x[4] || null; e.move = null; edit(); } else { view.h[b.dataset.to] = x[1]; if (b.dataset.to === "home" && x[4]) view.h.station = st; base(); } },
     near() { const c = e.cand || (PL.find(x => x[1] === e.place) || [])[4] || [e.st]; sheet(`<div class=dh>最寄駅</div><div class=bx>${c.map(x => `<button class=r data-a=nearok data-k="${esc(x)}"><span class=n>${esc(x)}</span>${x === e.st ? "<b class=lk>✓</b>" : ""}</button>`).join("")}</div>`); }, nearok() { unsheet(); e.st = k; edit(); },
     copy() { const o = clone(EV.find(x => x.id === view.id)); go({ v: "copy", e: o, m: o.start.slice(0, 7), L: [] }); },
     cpd() { const d = b.dataset.d; if (view.pk && d === e.start.slice(0, 10)) return; const n = view.L.filter(x => x.slice(0, 10) !== d); if (n.length === view.L.length) n.push(d + e.start.slice(10)); view.L = n.sort(); view.tap = d; view.ti = n.findIndex(x => x.slice(0, 10) === d); copy(); }, cpx() { view.L.splice(i, 1); copy(); }, cpt() { wheel(mdw(view.L[i]), view.L[i], "time", v => { view.L[i] = v; copy(); }); },
@@ -414,7 +493,7 @@ document.addEventListener("click", ev => {
     savetype() { t.name = t.name.trim(); if (!t.name) return toast("名前を入れてください", 1); t.steps = t.steps.filter(x => x[0].trim()); const S1 = clone(S); if (view.isNew) S1.types.push(t); else S1.types = S1.types.map(x => (x.id === t.id ? t : x)); saveSettings(S1); pop(); },
     deltype() { sheet(`<div class=dh>「${esc(t.name)}」の予定を移す先</div><div class=bx>${S.types.filter(x => x.id !== t.id).map(x => `<button class=r data-a=mvtype data-k="${x.id}"><span class=sq style="background:${x.color}"></span><span class=n>${esc(x.name)}</span></button>`).join("")}</div><button class="btn del" style="color:var(--sub)" data-a=no>戻る</button>`); },
     mvtype() { unsheet(); const S1 = clone(S); S1.types = S1.types.filter(x => x.id !== t.id); saveSettings(S1, [t.id, k], "削除しました"); pop(); },
-    async connect() { const c = decode($("#code").value); if (!c) return toast("コードを確かめてください", 1); CONN = c; b.textContent = "つないでいます…"; const r = await api(Object.assign({ action: "load" }, span())); if (!r.ok) { CONN = null; b.textContent = "つなぐ"; return toast(r.error === "net" ? "通信できませんでした" : "コードが合いません", 1); } LS.set("conn", c); EV = r.events; if (r.settings) S = r.settings; keep(); view = { v: "home" }; draw(); },
+    async connect() { const c = decode($("#code").value); if (!c) return toast("コードを確かめてください", 1); CONN = c; b.textContent = "つないでいます…"; const r = await api(Object.assign({ action: "load" }, span())); if (!r.ok) { CONN = null; b.textContent = "つなぐ"; return toast(r.error === "net" ? "通信できませんでした" : "コードが合いません", 1); } LS.set("conn", c); EV = r.events; if (r.settings) S = r.settings; setY(r); keep(); view = { v: "home" }; draw(); },
   };
   if (F[a]) F[a]();
 });
