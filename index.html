@@ -217,9 +217,8 @@ const top3 = (l, t, r) => `<div class=top>${l}<b>${esc(t)}</b>${r || "<span></sp
 
 // ---------- 月の画面 ----------
 // 週の高さはいつも同じ（6週で画面いっぱい）。日を押して出る欄は、カレンダーの上にかぶさる（マスは縮めない）
-// 欄の高さ（panH）：はじめは「前の週と選んだ週の2週が見える」高さ。上のつまみを引くと自由に変えられ、変えた高さは覚える（画面の高さに対する割合で）
-const allH = () => $("#app").clientHeight - $(".home").offsetTop, panMin = () => Math.round(allH() * .22), panMax = () => Math.round(allH() - rowH());
-const panH = () => { const r = LS.get("ph"); return Math.max(panMin(), Math.min(panMax(), Math.round(typeof r === "number" && r > 0 && r < 1 ? r * allH() : allH() - 2 * rowH()))); };
+// 欄の高さ（panH）：いつも「前の週と選んだ週の2週が見える」高さ（変えられない）
+const allH = () => $("#app").clientHeight - $(".home").offsetTop, panH = () => Math.round(allH() - 2 * rowH());
 const calH = o => allH() - (o ? panH() : 0);
 // 欄を開いたときにいちばん上へ送る週：選んだ日の「前の週」（前の週＋選んだ週の2週が見える）
 const openTop = () => Math.max(0, wi(sel) - 1);
@@ -272,8 +271,8 @@ function home(soft) {
   c.onscroll = title; title(); panel();
   const p = $("#pan"); p.style.height = panH() + "px"; p.classList.toggle("op", !!view.open); p.inert = !view.open;
 }
-// 見出しの年月：出している週のまん中で決める（欄を開いているときは上から2週目。1週しか見えない高さなら、いちばん上の週）
-function title() { const c = $(".home .cw"); if (!c) return; if (!anim) view.y = c.scrollTop; $("#mt").textContent = monthAt(c.scrollTop, parseFloat(c.style.getPropertyValue("--rh")), view.open ? (calH(1) >= rowH() * 1.5 ? 1 : 0) : 2); }
+// 見出しの年月：出している週のまん中で決める（欄を開いているときは、見えている2週のうち下の週）
+function title() { const c = $(".home .cw"); if (!c) return; if (!anim) view.y = c.scrollTop; $("#mt").textContent = monthAt(c.scrollTop, parseFloat(c.style.getPropertyValue("--rh")), view.open ? 1 : 2); }
 // 欄を開く・閉じる：週の高さは変えず、開くときは選んだ日の前の週がいちばん上に来るように送る。閉じるときは月の頭に戻す
 function setOpen(o) {
   if (anim) return; const c = $(".cw"), rh = rowH(), v = view; view.open = o ? 1 : 0;
@@ -539,7 +538,7 @@ document.addEventListener("click", ev => {
   const F = {
     mode() { setMode(k); },
     pop, today() { if (anim) return; sel = today(); mark(); $(".cw").scrollTo({ top: (view.open ? openTop() : topOf(sel, 6)) * rowH(), behavior: "smooth" }); },
-    day() { if (anim) return; const d = b.dataset.d, o = view.open; if (d !== sel) { sel = d; mark(); } setOpen(o ? 0 : 1); }, dmv() { moveDay(i); },
+    day() { if (anim) return; const d = b.dataset.d; if (view.open && d === sel) return setOpen(0); sel = d; mark(); if (view.open) show(); else setOpen(1); }, dmv() { moveDay(i); },
     open() { if (b.dataset.id.startsWith("tmp")) return toast("保存しています"); go({ v: "detail", id: b.dataset.id, d: sel }); }, add() { go({ v: "edit", e: newEvent() }); },
     edit() { go({ v: "edit", e: clone(EV.find(x => x.id === view.id)) }); },
     pick() { e.type = k; edit(); }, prep() { e.prep = k || null; edit(); }, save: saveEvent, yahoo,
@@ -574,15 +573,15 @@ document.addEventListener("input", ev => {
   if (x.dataset.s) { const s = t.steps[+x.dataset.i]; if (x.dataset.s === "0") s[0] = x.value; else { const n = numIn(x.value); if (n !== undefined) { s[1] = n || 0; $("#sum").textContent = sumOf(t); } } }
 });
 document.addEventListener("change", ev => { if (/^[se][dt]$/.test(ev.target.dataset.f || "")) readEdit(ev.target); });
-// 欄の上の部分：上下に引くと欄の高さを自由に変えられる（下へ引いただけでは閉じない。閉じるのは、いちばん低い所からさらに 50px より下まで引いて離したとき・カレンダーの日を押したとき（同じ日でも別の日でも。別の日ならその日が選ばれる）。欄を開いたまま日を替えるのは、欄の ‹ › か横なぞり）
+// 欄の上の部分（つまみと日付の所）を下へなぞると閉じる（60px より下で離したとき）。欄の高さは変えられない。開いている間にカレンダーの別の日を押すと、その日の明細に替わる（同じ日を押すと閉じる）。カレンダーは開いている間も上下に送れる
 document.addEventListener("pointerdown", ev => {
   const c = ev.target.closest("#pan"); if (!c || anim || ev.target.closest(".swp.op, .tb")) return;
-  const top = !!ev.target.closest("#ph"), sw = ev.target.closest(".swp"), card = sw && sw.querySelector(".tb"), x0 = ev.clientX, y0 = ev.clientY, h0 = c.offsetHeight; let dx = 0, dy = 0, on = "";
+  const top = !!ev.target.closest("#ph"), sw = ev.target.closest(".swp"), card = sw && sw.querySelector(".tb"), x0 = ev.clientX, y0 = ev.clientY; let dx = 0, dy = 0, on = "";
   const off = () => { c.removeEventListener("pointermove", mv); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); };
   const mv = m => { dx = m.clientX - x0; dy = m.clientY - y0;
     if (!on) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return; if (Math.abs(dx) > Math.abs(dy)) { if (card && dx < 0) return off(); on = "x"; } else if (top) { on = "y"; c.classList.add("dr"); } else return off(); c.setPointerCapture(ev.pointerId); }
-    if (on === "y") { const h = h0 - dy, lo = panMin(); c.style.height = Math.max(lo, Math.min(panMax(), h)) + "px"; c.style.transform = h < lo ? `translateY(${lo - h}px)` : ""; } else $(".pl").style.transform = `translateX(${dx * .5}px)`; };
-  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { const h = h0 - dy; c.style.transform = ""; if (ok && h < panMin() - 50) { c.style.height = panH() + "px"; setOpen(0); } else { if (ok) LS.set("ph", Math.max(panMin(), Math.min(panMax(), h)) / allH()); c.style.height = panH() + "px"; $(".cw").style.paddingBottom = panH() + "px"; show(); } } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
+    if (on === "y") c.style.transform = `translateY(${Math.max(0, dy)}px)`; else $(".pl").style.transform = `translateX(${dx * .5}px)`; };
+  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { if (ok && dy > 60) setOpen(0); else c.style.transform = ""; } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
   c.addEventListener("pointermove", mv); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 });
 let noClick = 0;
