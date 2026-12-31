@@ -69,6 +69,13 @@ textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;pa
 input::placeholder{font-weight:500;color:#a7b3ab}
 .bg{opacity:.24}.bg svg{display:block;flex:none;fill:none;stroke:#2c7a4c;stroke-width:12;stroke-linejoin:round;overflow:visible}
 .sgs{max-height:282px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.cr{flex:none;text-align:center;font-size:11px;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}.cr a{color:#a9b6ae;text-decoration:none}
+.tabs{flex:none;margin:0 16px 6px;padding:2px;border-radius:9px}.tabs button{flex:1;text-align:center;padding:2px 0;font-size:13px;border-radius:7px;font-weight:600;color:var(--sub)}.tabs .on{color:var(--t);font-weight:700;box-shadow:0 1px 3px #17301f22}
+.d i{width:20px;min-width:20px;height:20px;padding:0;border-radius:10px;line-height:calc(20px + 2*var(--dy,0px))}.d.m1 i{width:auto;padding:0 4px}
+.d.py{background:#fdf3d0}.d.py.s{background:#f7e3a3}.d.py.t i{background:#c08a00}
+.yn{position:absolute;top:27px;font-size:12px;line-height:16px;font-weight:700;text-align:center;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.yn.sm{font-size:10.5px}.yn.hi{color:#dd7a00}
+.pt{position:absolute;font-size:10px;line-height:16px;height:16px;font-weight:700;color:#9a6a00;text-align:center;white-space:nowrap;letter-spacing:-.03em;pointer-events:none}
+.uh{display:flex;align-items:baseline;justify-content:space-between;margin:10px 20px 6px;font-size:13px;font-weight:700;color:var(--t)}.uh b{font-size:17px;color:var(--tx)}.ub{border:1px solid var(--ln);border-radius:14px;margin:0 16px 8px;padding:2px 8px}
+.ur{display:flex;align-items:center;gap:9px;width:100%;padding:8px 6px;border-top:1px solid var(--ln);font-size:14px}.ur:first-child{border-top:0}.ur i{width:18px;height:12px;border-radius:3px;flex:none}.ur i.ek{width:5px;height:18px}.ur .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur b{font-variant-numeric:tabular-nums}.ur .sub{font-size:11.5px}
 </style></head><body><div id="app"></div><div id="sh"></div><div id="to" role="status"></div>
 <script>
 "use strict";
@@ -166,6 +173,26 @@ async function load(loud) {
   if (view.v === "home") home(true);
 }
 const keep = () => { LS.set("events", EV); LS.set("settings", S); };
+// ---------- お金の表示（「金額」のタブ） ----------
+// MONEY＝{ days: { 日付: [[カード, 店名, 金額, 時刻], …] }, pays: { 日付: [[カード, 金額], …] } }。Apps Script がクレジット管理から読んでまとめたもの（この端末の中にも覚えておく）
+let MODE = "plan", MONEY = LS.get("money"), moneyAt = 0;
+const CARDN = { nl: ["SMBC NL", "#dcae3e"], amazon: ["Amazon", "#8f7fae"], pone: ["P-one", "#5f8cba"], saison: ["SAISON", "#c8a448"], debit: ["Debit", "#4a3a2e"], smbc: ["三井住友", "#a9b6ae"] }, cardOf = c => CARDN[c] || ["カード", "#a9b6ae"];
+const yen = n => (n < 0 ? "-" : "") + "¥" + Math.abs(n).toLocaleString("ja-JP");
+// マスの「支払」の額：1万円未満は円のまま、10万円未満は万で小数1けた、それより上は万の位に丸める
+const payShort = n => (n >= 100000 ? Math.round(n / 10000) + "万" : n >= 10000 ? Math.round(n / 1000) / 10 + "万" : n.toLocaleString("ja-JP"));
+const useOn = d => (MONEY && MONEY.days && MONEY.days[d]) || [], payOn = d => (MONEY && MONEY.pays && MONEY.pays[d]) || [], tot = (l, i) => l.reduce((a, x) => a + (+x[i] || 0), 0);
+async function loadMoney(force) {
+  if (!CONN || (!force && Date.now() - moneyAt < 300000)) return;
+  moneyAt = Date.now(); const r = await api({ action: "money" });
+  if (!r.ok || !r.money || typeof r.money !== "object") { if (r.error === "nomoney" && MONEY) { MONEY = null; LS.set("money", null); if (view.v === "home") home(true); } return; }
+  MONEY = r.money; LS.set("money", MONEY); if (view.v === "home") home(true);
+}
+// 今日の丸の数字を、丸のまん中に置く：字体ごとの数字の上下の位置を測って、ずれの分だけ動かす
+function centerNum() {
+  try { const el = $(".d i"); if (!el) return; const cs = getComputedStyle(el), x = document.createElement("canvas").getContext("2d"); x.font = "700 " + cs.fontSize + " " + cs.fontFamily;
+    const m = x.measureText("0123456789"), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent; if (!(fa > 0) || !(m.actualBoundingBoxAscent > 0)) return;
+    const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - (fa - fd) / 2; if (Math.abs(dy) <= 3) document.documentElement.style.setProperty("--dy", Math.round(dy * 4) / 4 + "px"); } catch (e) {}
+}
 const setY = r => { if (r.yid !== undefined) { YID = r.yid || null; LS.set("yid", YID); } }; // Yahoo! の Client ID（公開するファイルには入れない）
 // 先に画面を変えてから送る。だめだったときは元に戻して知らせる
 async function push(q, ok, fail) {
@@ -201,11 +228,18 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
   let h = "<div class=g>";
   for (let i = 0; i < 7; i++) {
     const d = addDay(w, i), hol = holName(d), n = +d.slice(8), cls = i === 0 || hol ? "sun" : i === 6 ? "sat" : "";
-    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n === 1 ? +d.slice(5, 7) + "/1" : n}</i></button>`;
+    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n === 1 ? +d.slice(5, 7) + "/1" : n}</i></button>`;
   }
   h += "</div>";
   const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []], over = [0, 0, 0, 0, 0, 0, 0];
-  const list = [];
+  const list = [], col = (i, k) => `left:calc(8px + (100% - 16px)*${i}/7${k ? " + 1px" : ""});width:calc((100% - 16px)/7${k ? " - 2px" : ""})`;
+  if (C.money) { // 「金額」：その日の利用額と、支払日の「支払 7万」。予定は出さない
+    for (let i = 0; i < 7; i++) { const d = addDay(w, i), u = useOn(d), p = payOn(d), t = tot(u, 2);
+      if (u.length) h += `<div class="yn${t >= 10000 ? " hi" : ""}${Math.abs(t) >= 100000 ? " sm" : ""}" style="${col(i)}">${yen(t)}</div>`;
+      if (p.length && C.pt) h += `<div class=pt style="top:${u.length ? 44 : 27}px;${col(i)}">支払 ${payShort(tot(p, 1))}</div>`; }
+    return h;
+  }
+  if (!C.copy) for (let i = 0; i < 7; i++) { const p = payOn(addDay(w, i)); if (p.length) list.push({ a: i, z: i, nm: "支払 " + payShort(tot(p, 1)), s: "", h: 2, pay: 1 }); } // 「予定」：支払日は、いちばん上の段に小さい字で入れる
   for (let i = 0; i < 7; i++) { const nm = holName(addDay(w, i)); if (nm) list.push({ a: i, z: i, nm, c: "#83d754", s: "", h: 1 }); }
   (C.copy ? C.evs : EV).filter(e => e.start.slice(0, 10) <= e6 && lastDay(e) >= w).forEach(e => { const a = dayDiff(w, e.start), z = dayDiff(w, lastDay(e)); list.push({ a: Math.max(0, a), z: Math.min(6, z), cl: a < 0, cr: z > 6, nm: e.title, c: typeOf(S, e.type).color, s: e.start, long: z > a, nw: e.nw }); });
   list.sort((x, y) => (y.h || 0) - (x.h || 0) || (y.nw || 0) - (x.nw || 0) || (y.long ? 1 : 0) - (x.long ? 1 : 0) || (x.s < y.s ? -1 : 1));
@@ -213,17 +247,19 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
     let L = 0; while (L < C.max && Array.from({ length: x.z - x.a + 1 }, (_, i) => used[x.a + i][L]).some(Boolean)) L++;
     if (L >= C.max) { for (let i = x.a; i <= x.z; i++) over[i]++; return; }
     for (let i = x.a; i <= x.z; i++) used[i][L] = 1;
+    if (x.pay) { h += `<div class=pt style="top:${24 + L * 18}px;${col(x.a)}">${x.nm}</div>`; return; }
     h += `<div class="b${x.z > x.a ? " l" : ""}${x.cl ? " cl" : ""}${x.cr ? " cr" : ""}${x.nw ? " new" : ""}" style="background:${x.c};top:${24 + L * 18}px;left:calc(8px + (100% - 16px)*${x.a}/7 + 1px);width:calc((100% - 16px)*${x.z - x.a + 1}/7 - 2px)">${esc(x.nm)}</div>`;
   });
   over.forEach((n, i) => { if (n) h += `<div class=more style="left:calc(8px + (100% - 16px)*${i}/7 + (100% - 16px)/14 + 9px)">+${n}</div>`; });
   return h;
 }
 let anim = 0;
+const calC = rh => ({ max: Math.max(1, Math.floor((rh - 23) / 18)), money: MODE === "money", pt: rh >= 60 }); // pt：マスが低いとき（日を開いている間）は「金額」の「支払」の字を出さない（マスの色は残る）
 function home(soft) {
   if (soft && anim) return setTimeout(() => { if (view.v === "home") home(true); }, 350); // 動いている間は描き直さない
-  if (!soft || !$(".home")) { soft = 0; $("#app").innerHTML = `<div class=hd><b id=mt></b><span class=hb><button class=gr data-a=types aria-label="設定">${IC.gear}</button></span></div><div class=g>${[...W].map((x, i) => `<div class="w ${i ? i === 6 ? "sat" : "" : "sun"}">${x}</div>`).join("")}</div><div class=home><div class=cw></div></div><div class=pan id=pan></div><button class="fab hm" data-a=today aria-label="今日に戻る">${IC.home}</button><button class=fab data-a=add aria-label="予定を追加">${IC.plus}</button>`; }
+  if (!soft || !$(".home")) { soft = 0; $("#app").innerHTML = `<div class=hd><b id=mt></b><span class=hb><button class=gr data-a=types aria-label="設定">${IC.gear}</button></span></div><div class="sg tabs">${[["plan", "予定"], ["money", "金額"]].map(x => `<button data-a=mode data-k=${x[0]} class="${MODE === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div><div class=g>${[...W].map((x, i) => `<div class="w ${i ? i === 6 ? "sat" : "" : "sun"}">${x}</div>`).join("")}</div><div class=home><div class=cw></div></div><div class=pan id=pan></div><button class="fab hm" data-a=today aria-label="今日に戻る">${IC.home}</button><button class=fab data-a=add aria-label="予定を追加">${IC.plus}</button>`; }
   const c = $(".cw"), rh = rowH(view.open), y = soft ? c.scrollTop : null;
-  c.style.setProperty("--rh", rh + "px"); c.innerHTML = weeksHtml({ max: Math.max(1, Math.floor((rh - 23) / 18)) });
+  c.style.setProperty("--rh", rh + "px"); c.innerHTML = weeksHtml(calC(rh)); if (!soft) centerNum();
   c.style.paddingBottom = view.open ? calH(0) - calH(1) + "px" : "0";
   c.scrollTop = y !== null ? y : view.y !== undefined ? view.y : topOf(sel, view.open ? 5 : 6) * rh;
   c.onscroll = title; title(); panel();
@@ -233,7 +269,7 @@ function title() { const c = $(".home .cw"); if (!c) return; if (!anim) view.y =
 // 週の高さを変えながら、選んだ日の週が見える所に来るように送る
 function setOpen(o) {
   if (anim) return; const c = $(".cw"), A = rowH(view.open), B = rowH(o), i = wi(sel), n = o ? 5 : 6, y0 = i * A - c.scrollTop, y1 = Math.max(0, Math.min(n - 1, Math.round(y0 / A))) * B, v = view;
-  view.open = o; if (o) { panel(); c.style.paddingBottom = calH(0) - calH(1) + "px"; c.innerHTML = weeksHtml({ max: Math.max(1, Math.floor((B - 23) / 18)) }); }
+  view.open = o; if (o) { panel(); c.style.paddingBottom = calH(0) - calH(1) + "px"; c.innerHTML = weeksHtml(calC(B)); }
   const p = $("#pan"); p.style.transform = ""; p.classList.toggle("op", !!o); p.inert = !o; anim = 1;
   const t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 300;
   const f = t => { if (view !== v || !c.isConnected) { anim = 0; return; } const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - k) ** 3, h = A + (B - A) * e; c.style.setProperty("--rh", h + "px"); c.scrollTop = i * h - (y0 + (y1 - y0) * e); if (k < 1) requestAnimationFrame(f); else { anim = 0; home(true); } };
@@ -243,9 +279,17 @@ function show() { const c = $(".cw"), rh = rowH(view.open), y = wi(sel) * rh, H 
 function mark() { document.querySelectorAll(".home .d.s").forEach(x => x.classList.remove("s")); const n = document.querySelector(`.home [data-d="${sel}"]`); if (n) n.classList.add("s"); panel(); }
 function moveDay(k) { sel = addDay(sel, k); mark(); show(); $(".pl").classList.add("in" + k); }
 addEventListener("resize", () => { if (view.v === "home") { delete view.y; home(); } });
+// 「金額」で日を押したとき：上から 予定（名前だけ）→ 支払（カードごと）→ 利用（1件ずつ）
+function moneyPanel() {
+  const ev = eventsOn(EV, sel), u = useOn(sel), p = payOn(sel), box = (t, n, rows) => `<div class=uh><span>${t}</span><b>${n}</b></div><div class=ub>${rows}</div>`;
+  return (ev.length ? box("予定 " + ev.length + "件", "", ev.map(e => `<button class=ur data-a=open data-id="${esc(e.id)}"><i class=ek style="background:${typeOf(S, e.type).color}"></i><span class=n>${esc(e.title)}</span></button>`).join("")) : "")
+    + (p.length ? box("支払 " + p.length + "件", yen(tot(p, 1)), p.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(cardOf(x[0])[0])}</span><b>${yen(+x[1] || 0)}</b></div>`).join("")) : "")
+    + (u.length ? box("利用 " + u.length + "件", yen(tot(u, 2)), u.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(x[1])}</span><span class=sub>${esc(cardOf(x[0])[0])}</span><b>${yen(+x[2] || 0)}</b></div>`).join("")) : "")
+    || `<div class=note style="text-align:center;margin-top:18px">${MONEY ? "利用なし" : "金額を読めていません"}</div>`;
+}
 function panel() {
   const list = eventsOn(EV, sel), P = planDay(S, EV, sel), hol = holName(sel);
-  $("#pan").innerHTML = `<div class=ph id=ph><i></i><div class=dh><button data-a=dmv data-i=-1 aria-label="前の日">‹</button><span>${mdw(sel)}${hol ? ` <small class=sub>${hol}</small>` : ""}</span><button data-a=dmv data-i=1 aria-label="次の日">›</button></div></div><div class=pl>` + (list.length ? list.map(e => {
+  $("#pan").innerHTML = `<div class=ph id=ph><i></i><div class=dh><button data-a=dmv data-i=-1 aria-label="前の日">‹</button><span>${mdw(sel)}${hol ? ` <small class=sub>${hol}</small>` : ""}</span><button data-a=dmv data-i=1 aria-label="次の日">›</button></div></div><div class=pl>` + (MODE === "money" ? moneyPanel() : list.length ? list.map(e => {
     const p = P[e.id], n = dayDiff(e.start, lastDay(e)) + 1, i = dayDiff(e.start, sel) + 1, tm = e.allDay ? "終日" : e.start.slice(0, 10) === sel ? hm(e.start) : "";
     const g = !p || p.same ? "" : p.need ? "<span class=warn>移動時間を入れる</span>" : (p.begin ? (p.late ? "準備 " : "起きる ") + `<b>${hm(p.begin)}</b><br>` : "") + `出る <b>${hm(p.leave)}</b>`;
     return `<div class=swp>${e.ro ? "" : `<button class=tb data-a=trash data-id="${esc(e.id)}" aria-label="削除">${IC.trash}</button>`}<button class=c data-a=open data-id="${esc(e.id)}"><span class=tm>${tm}</span><span class=k style="background:${typeOf(S, e.type).color}"></span><span class=nm>${esc(e.title)}<br><span class=sub>${esc([n > 1 ? i + "日目 / " + n + "日" : "", e.place].filter(Boolean).join("・")) || typeOf(S, e.type).name}</span></span><span class=gt>${g}</span></button></div>`;
@@ -276,7 +320,7 @@ function edit() {
   const L = view.L || (view.L = []), wv = (k, l) => `<div class=r><span class="sub n">${l}</span><button class=wv data-a=when data-k=${k}>${mdw(e[k])}${e.allDay ? "" : "　" + hm(e[k])}</button></div>`;
   $("#app").innerHTML = top3(backB, e.id ? "予定を編集" : "予定を追加") + `<div class=sc><div class=bx><label class=r><span class=sub>予定</span><input class=f data-f=title value="${esc(e.title)}" placeholder="件名" enterkeyhint=done autocomplete=off></label><div class=r><div class=chs>${S.types.map(t => `<button class="ch${t.id === ty.id ? " on" : ""}" ${t.id === ty.id ? `style="background:${t.color}"` : ""} data-a=pick data-k="${t.id}">${esc(t.name)}</button>`).join("")}</div>${e.id ? "" : `<button class="ib hi${view.ho ? " on" : ""}" data-a=hist aria-expanded=${!!view.ho} aria-label="履歴から選ぶ">${IC.hist}</button>`}</div>${e.id || !view.ho ? "" : histHtml()}</div>
 <div class=bx><button class=r data-a=allday><span class="sub n">終日</span><span class="sw${e.allDay ? " on" : ""}"></span></button>${wv("start", "始まり")}${wv("end", "終わり")}<button class=r data-a=more><span class="sub n">同時登録</span><b>${L.length ? L.slice(0, 2).map(x => +x.slice(5, 7) + "/" + +x.slice(8, 10)).join("、") + (L.length > 2 ? " ほか" + (L.length - 2) + "日" : "") : ""}</b><span class=cp>›</span></button></div>
-<div class=bx><label class=r><span class=sub>場所</span><input class=f data-f=place value="${esc(e.place)}" placeholder="駅・建物・住所" enterkeyhint=done autocomplete=off></label><div class=sgs id=sg-place></div>${e.st && e.st !== e.place ? `<button class=r data-a=near><span class="sub n">最寄駅</span><b>${esc(e.st)}</b><span class=cp>›</span></button>` : ""}${dep ? `<button class=tr data-a=yahoo><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=5 y=3 width=14 height=14 rx=3 /><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/></svg>乗換案内で調べる</button><label class=r><span class="sub n">移動</span><input class=num type=text inputmode=numeric data-f=move value="${e.move === null ? "" : e.move}" placeholder="${kn === undefined ? "—" : kn}">分</label><label class=r><span class="sub n">早めに着く</span><input class=num type=text inputmode=numeric data-f=early value="${e.early === null ? "" : e.early}" placeholder="${ty.early}">分</label><div class=r><span class="sub n">準備</span><div class=sg>${[["", "自動"], ["full", "あり"], ["none", "なし"]].map(x => `<button data-a=prep data-k="${x[0]}" class="${(e.prep || "") === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div></div>` : ""}</div>
+<div class=bx><label class=r><span class=sub>場所</span><input class=f data-f=place value="${esc(e.place)}" placeholder="駅・建物・住所" enterkeyhint=done autocomplete=off></label><div class=sgs id=sg-place></div>${e.st && e.st !== e.place ? `<button class=r data-a=near><span class="sub n">最寄駅</span><b>${esc(stName(e.st))}</b><span class=cp>›</span></button>` : ""}${dep ? `<button class=tr data-a=yahoo><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><rect x=5 y=3 width=14 height=14 rx=3 /><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4M9 14h.01M15 14h.01"/></svg>乗換案内で調べる</button><label class=r><span class="sub n">移動</span><input class=num type=text inputmode=numeric data-f=move value="${e.move === null ? "" : e.move}" placeholder="${kn === undefined ? "—" : kn}">分</label><label class=r><span class="sub n">早めに着く</span><input class=num type=text inputmode=numeric data-f=early value="${e.early === null ? "" : e.early}" placeholder="${ty.early}">分</label><div class=r><span class="sub n">準備</span><div class=sg>${[["", "自動"], ["full", "あり"], ["none", "なし"]].map(x => `<button data-a=prep data-k="${x[0]}" class="${(e.prep || "") === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div></div>` : ""}</div>
 <div id=pv>${pvHtml(pv)}</div><button class=btn data-a=save>${L.length ? L.length + 1 + "件" : ""}${e.id ? "保存" : "追加"}</button></div>`;
   $(".sc").scrollTop = y;
 }
@@ -357,6 +401,7 @@ const yGas = reqs => api({ action: "y", reqs }).then(r => (r.ok && Array.isArray
 const arr = v => (Array.isArray(v) ? v : v ? [v] : []);
 const ent = s => String(s === null || s === undefined ? "" : s).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
 const stOf = f => { const seen = {}, l = []; arr((f.Property || {}).Station).forEach(s => { const n = ent(s.Name); if (n && !seen[n]) { seen[n] = 1; l.push(n); } }); return l.slice(0, 3); }; // 同じ駅が出口ちがいで重なるので、駅名でまとめる
+const stName = s => String(s).replace(/[（(][^（()）]*[)）]$/, "") || String(s); // 最寄駅の見せ方：「落合(東京都)」→「落合」。保存と乗換案内に渡す名前は、区別のため元のまま
 const llOf = f => { const c = String((f.Geometry || {}).Coordinates || "").split(","); return c.length === 2 && c[0] !== "" && isFinite(+c[0]) && isFinite(+c[1]) ? { lon: +c[0], lat: +c[1] } : null; };
 const ptOf = l => (l ? [Math.round(l.lat * 1e4) / 1e4, Math.round(l.lon * 1e4) / 1e4] : null); // 予定に入れる座標：[緯度, 経度]・小数4けた（Yahoo! の Coordinates は「経度,緯度」の順）
 const kmOf = (a, b) => (a && b ? Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 91) : 1e9);
@@ -393,6 +438,8 @@ async function ySearch(text, kinds, get) {
     seen["建" + key(name)] = 1; const st = stOf(f), x = ["建物", name, "", ent(P.Address), st.length ? st : null, ptOf(llOf(f))];
     bld.push({ x, g: rank(name) ? (near ? 1 : 2) : 0, d });
   });
+  const stn = {}; sta.forEach(o => { stn[o.x[1]] = 1; }); // 駅と同じ名前の店（「新宿」という店など）は、駅が候補にあるときは出さない
+  for (let i = bld.length - 1; i >= 0; i--) { const k = key(bld[i].x[1]).replace(/駅$/, ""); if (stn[k]) bld.splice(i, 1); }
   sta.sort((a, b) => a.r - b.r || a.d - b.d); bld.sort((a, b) => a.g - b.g || (a.g < 2 ? a.d - b.d : 0)); // 名前がぴったりの場所 → 近くの場所（近い順）→ そのほか
   const geo = F("geo").slice(0, 2).map(f => ({ name: ent((f.Property || {}).Address || f.Name), ll: llOf(f) })).filter(g => g.name && g.ll);
   if (geo.length) { // 住所には最寄駅が付かないので、その場所のすぐ近くの施設の最寄駅を使う
@@ -404,7 +451,7 @@ async function ySearch(text, kinds, get) {
   return (addr && adr.length ? adr.concat(s, b) : s.concat(b, adr)).slice(0, 20);
 }
 const nz = t => t.normalize("NFKC").trim().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
-const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data-i=${i}><span class=kd>${x[0]}</span><span class=n><b>${esc(x[1])}</b>${x[4] ? `<span class=sub>最寄駅 ${esc(x[4][0])}</span>` : ""}</span></button>`).join("");
+const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data-i=${i}><span class=kd>${x[0]}</span><span class=n><b>${esc(x[1])}</b>${x[4] ? `<span class=sub>最寄駅 ${esc(stName(x[4][0]))}</span>` : ""}</span></button>`).join("");
 // 家の住所と最寄駅
 function base() {
   const h = view.h, f = (k, l, p) => `<div class=bx><label class=r><span class=sub>${l}</span><input class=f data-h=${k} value="${esc(h[k])}" placeholder="${p}" enterkeyhint=done autocomplete=off></label><div class=sgs id=sg-${k}></div></div>`;
@@ -483,6 +530,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, k = b.dataset.k, i = +b.dataset.i, e = view.e, t = view.t;
   const F = {
+    mode() { if (anim || MODE === k) return; MODE = k; home(); if (k === "money") loadMoney(Date.now() - moneyAt > 60000); },
     pop, today() { if (anim) return; sel = today(); mark(); $(".cw").scrollTo({ top: topOf(sel, view.open ? 5 : 6) * rowH(view.open), behavior: "smooth" }); },
     day() { if (anim) return; const d = b.dataset.d; if (view.open && d === sel) return setOpen(0); sel = d; mark(); if (view.open) show(); else setOpen(1); }, dmv() { moveDay(i); },
     open() { if (b.dataset.id.startsWith("tmp")) return toast("保存しています"); go({ v: "detail", id: b.dataset.id, d: sel }); }, add() { go({ v: "edit", e: newEvent() }); },
@@ -495,7 +543,7 @@ document.addEventListener("click", ev => {
     hist() { view.ho = !view.ho; edit(); },
     past() { const o = EV.find(x => x.id === b.dataset.id), d = e.start.slice(0, 10); const s0 = e.start; Object.assign(e, clone(o), { id: null, start: d + o.start.slice(10), end: fromMs(toMs(d + o.start.slice(10)) + toMs(o.end) - toMs(o.start)).slice(0, o.end.length) }); view.ho = 0; syncL(s0); edit(); },
     sgp() { const x = PL[i]; if (!x) return; const st = x[4] ? x[4][0] : x[1]; clearTimeout(sgT); sgN++; NET = []; if (b.dataset.to === "place") { e.place = x[1]; e.st = st; e.cand = x[4] || null; e.ll = x[5] || null; e.move = null; edit(); } else { view.h[b.dataset.to] = x[1]; if (b.dataset.to === "home" && x[4]) view.h.station = st; base(); } },
-    near() { const c = e.cand || (PL.find(x => x[1] === e.place) || [])[4] || [e.st]; sheet(`<div class=dh>最寄駅</div><div class=bx>${c.map(x => `<button class=r data-a=nearok data-k="${esc(x)}"><span class=n>${esc(x)}</span>${x === e.st ? "<b class=lk>✓</b>" : ""}</button>`).join("")}</div>`); }, nearok() { unsheet(); e.st = k; edit(); },
+    near() { const c = e.cand || (PL.find(x => x[1] === e.place) || [])[4] || [e.st]; sheet(`<div class=dh>最寄駅</div><div class=bx>${c.map(x => `<button class=r data-a=nearok data-k="${esc(x)}"><span class=n>${esc(c.filter(y => stName(y) === stName(x)).length > 1 ? x : stName(x))}</span>${x === e.st ? "<b class=lk>✓</b>" : ""}</button>`).join("")}</div>`); }, nearok() { unsheet(); e.st = k; edit(); },
     copy() { const o = clone(EV.find(x => x.id === view.id)); go({ v: "copy", e: o, m: o.start.slice(0, 7), L: [] }); },
     cpd() { const d = b.dataset.d; if (view.pk && d === e.start.slice(0, 10)) return; const n = view.L.filter(x => x.slice(0, 10) !== d); if (n.length === view.L.length) n.push(d + e.start.slice(10)); view.L = n.sort(); view.tap = d; view.ti = n.findIndex(x => x.slice(0, 10) === d); copy(); }, cpx() { view.L.splice(i, 1); copy(); }, cpt() { wheel(mdw(view.L[i]), view.L[i], "time", v => { view.L[i] = v; copy(); }); },
     more() { const o = clone(e); go({ v: "copy", pk: 1, e: o, m: o.start.slice(0, 7), L: view.L.slice() }); },
@@ -505,7 +553,7 @@ document.addEventListener("click", ev => {
     savetype() { t.name = t.name.trim(); if (!t.name) return toast("名前を入れてください", 1); t.steps = t.steps.filter(x => x[0].trim()); const S1 = clone(S); if (view.isNew) S1.types.push(t); else S1.types = S1.types.map(x => (x.id === t.id ? t : x)); saveSettings(S1); pop(); },
     deltype() { sheet(`<div class=dh>「${esc(t.name)}」の予定を移す先</div><div class=bx>${S.types.filter(x => x.id !== t.id).map(x => `<button class=r data-a=mvtype data-k="${x.id}"><span class=sq style="background:${x.color}"></span><span class=n>${esc(x.name)}</span></button>`).join("")}</div><button class="btn del" style="color:var(--sub)" data-a=no>戻る</button>`); },
     mvtype() { unsheet(); const S1 = clone(S); S1.types = S1.types.filter(x => x.id !== t.id); saveSettings(S1, [t.id, k], "削除しました"); pop(); },
-    async connect() { const c = decode($("#code").value); if (!c) return toast("コードを確かめてください", 1); CONN = c; b.textContent = "つないでいます…"; const r = await api(Object.assign({ action: "load" }, span())); if (!r.ok) { CONN = null; b.textContent = "つなぐ"; return toast(r.error === "net" ? "通信できませんでした" : "コードが合いません", 1); } LS.set("conn", c); EV = r.events; if (r.settings) S = r.settings; setY(r); keep(); view = { v: "home" }; draw(); },
+    async connect() { const c = decode($("#code").value); if (!c) return toast("コードを確かめてください", 1); CONN = c; b.textContent = "つないでいます…"; const r = await api(Object.assign({ action: "load" }, span())); if (!r.ok) { CONN = null; b.textContent = "つなぐ"; return toast(r.error === "net" ? "通信できませんでした" : "コードが合いません", 1); } LS.set("conn", c); EV = r.events; if (r.settings) S = r.settings; setY(r); keep(); view = { v: "home" }; draw(); loadMoney(true); },
   };
   if (F[a]) F[a]();
 });
@@ -544,8 +592,8 @@ document.addEventListener("click", ev => { if (noClick && ev.target.closest(".sw
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT" && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); ev.target.blur(); } });
 document.addEventListener("click", ev => { const a = document.activeElement; if (a && a.tagName === "INPUT" && !ev.target.closest("input, label, button")) a.blur(); });
 let day0 = today();
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (day0 !== today()) { if (sel === day0) sel = today(); day0 = today(); if (view.v === "home") { delete view.y; home(); } } load(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (day0 !== today()) { if (sel === day0) sel = today(); day0 = today(); if (view.v === "home") { delete view.y; home(); } } load(); loadMoney(); });
 if (!CONN) view = { v: "setup" };
 else { const d = LS.get("draft"); if (d && Date.now() - d.at < 3600000) { sel = d.e.start.slice(0, 10); back = [{ v: "home" }]; view = { v: "edit", e: d.e, L: Array.isArray(d.L) ? d.L : [] }; } }
-draw(); load();
+draw(); load(); loadMoney();
 </script></body></html>
