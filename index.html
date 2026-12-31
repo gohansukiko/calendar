@@ -75,7 +75,7 @@ input::placeholder{font-weight:500;color:#a7b3ab}
 .yn{position:absolute;top:27px;font-size:12px;line-height:16px;font-weight:700;text-align:center;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.yn.sm{font-size:10.5px}.yn.hi{color:#dd7a00}
 .pt{position:absolute;font-size:10px;line-height:16px;height:16px;font-weight:700;color:#9a6a00;text-align:center;white-space:nowrap;letter-spacing:-.03em;pointer-events:none}
 .uh{display:flex;align-items:baseline;justify-content:space-between;margin:10px 20px 6px;font-size:13px;font-weight:700;color:var(--t)}.uh b{font-size:17px;color:var(--tx)}.ub{border:1px solid var(--ln);border-radius:14px;margin:0 16px 8px;padding:2px 8px}
-.ur{display:flex;align-items:center;gap:9px;width:100%;padding:8px 6px;border-top:1px solid var(--ln);font-size:14px}.ur:first-child{border-top:0}.ur i{width:18px;height:12px;border-radius:3px;flex:none}.ur i.ek{width:5px;height:18px}.ur .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur b{font-variant-numeric:tabular-nums}.ur .sub{font-size:11.5px}
+.ur{display:flex;align-items:center;gap:9px;width:100%;padding:8px 6px;border-top:1px solid var(--ln);font-size:14px}.ur:first-child{border-top:0}.ur i{width:18px;height:12px;border-radius:3px;flex:none}.ur i.ek{width:5px;height:18px}.ur .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur b{font-variant-numeric:tabular-nums}.ur .ya{display:flex;justify-content:space-between;flex:none}.ur .sub{font-size:11.5px}
 .pan.op{transition:transform .34s cubic-bezier(.2,1.15,.35,1),height .3s cubic-bezier(.2,.9,.3,1)}.pan.dr{transition:none}
 </style></head><body><div id="app"></div><div id="sh"></div><div id="to" role="status"></div>
 <script>
@@ -285,12 +285,14 @@ function show() { const c = $(".cw"), rh = rowH(), y = wi(sel) * rh, H = calH(vi
 function mark() { document.querySelectorAll(".home .d.s").forEach(x => x.classList.remove("s")); const n = document.querySelector(`.home [data-d="${sel}"]`); if (n) n.classList.add("s"); panel(); }
 function moveDay(k) { sel = addDay(sel, k); mark(); show(); $(".pl").classList.add("in" + k); }
 addEventListener("resize", () => { if (view.v === "home") { delete view.y; home(); } });
-// 「金額」で日を押したとき：上から 予定（名前だけ）→ 支払（カードごと）→ 利用（1件ずつ）
+// 「金額」で日を押したとき：上から 予定（名前だけ）→ 支払（カードごと）→ 利用（1件ずつ。カードは色の札だけで、名前は出さない）
 function moneyPanel() {
-  const ev = eventsOn(EV, sel), u = useOn(sel), p = payOn(sel), box = (t, n, rows) => `<div class=uh><span>${t}</span><b>${n}</b></div><div class=ub>${rows}</div>`;
+  // 明細の額：「¥」を同じ位置に、数字は右にそろえる（枠の中でいちばん長い額に幅を合わせる）
+  const yw = l => Math.max(0, ...l.map(n => { const t = Math.abs(+n || 0).toLocaleString("ja-JP"); return t.replace(/,/g, "").length + (t.length - t.replace(/,/g, "").length) * .3 + .85 + (n < 0 ? .5 : 0); })), yb = (n, w) => `<b class=ya style="min-width:${Math.round(w * 100) / 100}ch"><span>${n < 0 ? "-" : ""}¥</span>${Math.abs(+n || 0).toLocaleString("ja-JP")}</b>`;
+  const ev = eventsOn(EV, sel), u = useOn(sel), p = payOn(sel), wu = yw(u.map(x => x[2])), wp = yw(p.map(x => x[1])), box = (t, n, rows) => `<div class=uh><span>${t}</span><b>${n}</b></div><div class=ub>${rows}</div>`;
   return (ev.length ? box("予定 " + ev.length + "件", "", ev.map(e => `<button class=ur data-a=open data-id="${esc(e.id)}"><i class=ek style="background:${typeOf(S, e.type).color}"></i><span class=n>${esc(e.title)}</span></button>`).join("")) : "")
-    + (p.length ? box("支払 " + p.length + "件", yen(tot(p, 1)), p.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(cardOf(x[0])[0])}</span><b>${yen(+x[1] || 0)}</b></div>`).join("")) : "")
-    + (u.length ? box("利用 " + u.length + "件", yen(tot(u, 2)), u.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(x[1])}</span><span class=sub>${esc(cardOf(x[0])[0])}</span><b>${yen(+x[2] || 0)}</b></div>`).join("")) : "")
+    + (p.length ? box("支払 " + p.length + "件", yen(tot(p, 1)), p.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(cardOf(x[0])[0])}</span>${yb(+x[1] || 0, wp)}</div>`).join("")) : "")
+    + (u.length ? box("利用 " + u.length + "件", yen(tot(u, 2)), u.map(x => `<div class=ur><i style="background:${cardOf(x[0])[1]}"></i><span class=n>${esc(x[1])}</span>${yb(+x[2] || 0, wu)}</div>`).join("")) : "")
     || `<div class=note style="text-align:center;margin-top:18px">${MONEY ? "利用なし" : "金額を読めていません"}</div>`;
 }
 function panel() {
