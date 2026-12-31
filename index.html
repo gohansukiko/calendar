@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 8px;text-align:center}.w{font-size:11px;color:var(--sub);padding:2px 0 4px}.sun{color:var(--red)!important}.sat{color:var(--sat)!important}
 .scr{flex:1;min-height:0;overflow-y:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .wkr{position:relative;height:78px;border-bottom:1px solid var(--ln)}.wkr .g{height:100%}
-.d{display:flex;justify-content:center;align-items:flex-start;font-size:12.5px;padding-top:2px;height:100%}.d i{font-style:normal;text-align:center;display:block;min-width:20px;height:20px;line-height:20px;border-radius:10px;padding:0 3px}.d.alt{background:#f7fbf8}.d.s{background:var(--soft)}.d.t i{background:var(--t);color:#fff!important;font-weight:700}.d.m1 i{font-weight:700}
+.d{display:flex;justify-content:center;align-items:flex-start;font-size:12.5px;padding-top:2px;height:100%}.d i{font-style:normal;text-align:center;display:block;min-width:20px;height:20px;line-height:20px;border-radius:10px;padding:0 3px}.d.alt{background:#f7fbf8}.d.s{background:var(--soft)}.d.t i{background:var(--t);color:#fff!important;font-weight:700}
 .b{position:absolute;height:16px;line-height:16px;font-size:10px;letter-spacing:-.02em;font-weight:700;color:#fff;border-radius:4px;padding:0 1px;overflow:hidden;white-space:nowrap;text-align:center;pointer-events:none}.b.l{text-align:left;padding-left:5px}.b.cl{border-top-left-radius:0;border-bottom-left-radius:0}.b.cr{border-top-right-radius:0;border-bottom-right-radius:0}
 .more{position:absolute;font-size:9.5px;color:var(--sub);text-align:center;top:1px;pointer-events:none}
 .pan{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px #17301f24;transform:translateY(105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.3,1),visibility 0s .3s}.pan.op{transform:none;visibility:visible;transition:transform .34s cubic-bezier(.2,1.15,.35,1)}.pan.dr{transition:none}
@@ -68,14 +68,15 @@ textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;pa
 .fab{display:flex;align-items:center;justify-content:center;background:#fff;color:var(--t);border:2px solid var(--t);line-height:1;box-shadow:0 2px 10px #17301f33}.fab svg{width:28px;height:28px}.fab.hm{right:auto;left:16px}
 input::placeholder{font-weight:500;color:#a7b3ab}
 .bg{opacity:.24}.bg svg{display:block;flex:none;fill:none;stroke:#2c7a4c;stroke-width:12;stroke-linejoin:round;overflow:visible}
-.sgs{max-height:282px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.cr{flex:none;text-align:center;font-size:11px;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}.cr a{color:#a9b6ae;text-decoration:none}
+.sgs{max-height:282px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.yc{flex:none;text-align:center;font-size:11px;padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}.yc a{color:#a9b6ae;text-decoration:none}
 .tabs{flex:none;margin:0 16px 6px;padding:2px;border-radius:9px}.tabs button{flex:1;text-align:center;padding:2px 0;font-size:13px;border-radius:7px;font-weight:600;color:var(--sub)}.tabs .on{color:var(--t);font-weight:700;box-shadow:0 1px 3px #17301f22}
-.d i{width:20px;min-width:20px;height:20px;padding:0;border-radius:10px;line-height:calc(20px + 2*var(--dy,0px))}.d.m1 i{width:auto;padding:0 4px}
+.d i{width:20px;min-width:20px;height:20px;padding:0;border-radius:10px;line-height:calc(20px + 2*var(--dy,0px))}
 .d.py{background:#fdf3d0}.d.py.s{background:#f7e3a3}.d.py.t i{background:#c08a00}
 .yn{position:absolute;top:27px;font-size:12px;line-height:16px;font-weight:700;text-align:center;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.yn.sm{font-size:10.5px}.yn.hi{color:#dd7a00}
 .pt{position:absolute;font-size:10px;line-height:16px;height:16px;font-weight:700;color:#9a6a00;text-align:center;white-space:nowrap;letter-spacing:-.03em;pointer-events:none}
 .uh{display:flex;align-items:baseline;justify-content:space-between;margin:10px 20px 6px;font-size:13px;font-weight:700;color:var(--t)}.uh b{font-size:17px;color:var(--tx)}.ub{border:1px solid var(--ln);border-radius:14px;margin:0 16px 8px;padding:2px 8px}
 .ur{display:flex;align-items:center;gap:9px;width:100%;padding:8px 6px;border-top:1px solid var(--ln);font-size:14px}.ur:first-child{border-top:0}.ur i{width:18px;height:12px;border-radius:3px;flex:none}.ur i.ek{width:5px;height:18px}.ur .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur b{font-variant-numeric:tabular-nums}.ur .sub{font-size:11.5px}
+.pan.op{transition:transform .34s cubic-bezier(.2,1.15,.35,1),height .3s cubic-bezier(.2,.9,.3,1)}.pan.dr{transition:none}
 </style></head><body><div id="app"></div><div id="sh"></div><div id="to" role="status"></div>
 <script>
 "use strict";
@@ -181,6 +182,7 @@ const yen = n => (n < 0 ? "-" : "") + "¥" + Math.abs(n).toLocaleString("ja-JP")
 // マスの「支払」の額：1万円未満は円のまま、10万円未満は万で小数1けた、それより上は万の位に丸める
 const payShort = n => (n >= 100000 ? Math.round(n / 10000) + "万" : n >= 10000 ? Math.round(n / 1000) / 10 + "万" : n.toLocaleString("ja-JP"));
 const useOn = d => (MONEY && MONEY.days && MONEY.days[d]) || [], payOn = d => (MONEY && MONEY.pays && MONEY.pays[d]) || [], tot = (l, i) => l.reduce((a, x) => a + (+x[i] || 0), 0);
+function setMode(k) { if (anim || MODE === k || view.v !== "home") return; MODE = k; home(); if (k === "money") loadMoney(Date.now() - moneyAt > 60000); }
 async function loadMoney(force) {
   if (!CONN || (!force && Date.now() - moneyAt < 300000)) return;
   moneyAt = Date.now(); const r = await api({ action: "money" });
@@ -214,8 +216,9 @@ const W = "日月火水木金土", mdw = d => +d.slice(5, 7) + "/" + +d.slice(8,
 const top3 = (l, t, r) => `<div class=top>${l}<b>${esc(t)}</b>${r || "<span></span>"}</div>`, backB = '<button data-a=pop>‹ 戻る</button>';
 
 // ---------- 月の画面 ----------
-const calH = o => { const all = $("#app").clientHeight - $(".home").offsetTop; return o ? Math.max(212, Math.round(all * .36)) : all; };
-const NW = 82, rowH = o => calH(o) / (o ? 5 : 6), weekStart = () => { const t = today(); return addDay(addDay(t, -wday(t)), -26 * 7); }; // 半年前から1年1か月先まで
+// o：0＝欄を閉じている（6週）／1＝欄を開いている（5週）／2＝欄をいちばん上まで広げている（選んだ週の1週だけ）
+const calH = o => { const all = $("#app").clientHeight - $(".home").offsetTop, h = Math.max(212, Math.round(all * .36)); return o === 2 ? Math.round(h / 5) : o ? h : all; };
+const NW = 82, rowsOf = o => (o === 2 ? 1 : o ? 5 : 6), rowH = o => (o === 2 ? calH(1) / 5 : calH(o) / rowsOf(o)), weekStart = () => { const t = today(); return addDay(addDay(t, -wday(t)), -26 * 7); }; // 半年前から1年1か月先まで
 const wi = d => Math.max(0, Math.min(NW - 1, Math.floor(dayDiff(weekStart(), d) / 7)));
 const DG = [[600, "M300 -11Q170 -11 100 84Q31 180 31 355Q31 473 62 554Q93 634 153 675Q213 716 300 716Q431 716 500 624Q569 532 569 356Q569 239 538 157Q507 75 447 32Q387 -11 300 -11ZM300 135Q348 135 372 188Q395 240 395 356Q395 471 372 520Q348 570 300 570Q252 570 228 520Q205 471 205 356Q205 240 228 188Q252 135 300 135Z"], [600, "M157 0Q120 0 100 20Q81 39 81 75Q81 111 100 130Q120 149 157 149H247V506L186 469Q160 453 137 456Q114 460 98 476Q82 492 77 515Q72 538 81 561Q90 584 117 600L255 686Q277 700 300 707Q324 714 350 714Q388 714 409 694Q430 675 430 638V149H510Q547 149 566 130Q586 111 586 75Q586 39 566 20Q547 0 510 0Z"], [600, "M144 0Q100 0 80 20Q61 41 61 81Q61 109 74 131Q86 153 106 174L281 357Q320 399 336 429Q353 459 353 489Q353 527 328 546Q303 565 256 565Q232 565 205 558Q178 552 147 536Q120 524 98 529Q77 534 62 551Q48 568 44 590Q41 612 51 634Q61 655 87 669Q133 694 182 705Q232 716 282 716Q364 716 420 692Q475 668 504 622Q533 577 533 510Q533 468 520 428Q508 388 480 348Q453 308 407 263L292 149H492Q529 149 548 130Q568 111 568 75Q568 39 548 20Q529 0 492 0Z"], [600, "M279 -11Q228 -11 177 -1Q126 9 89 27Q57 42 44 64Q32 86 34 109Q36 132 50 150Q65 168 88 174Q112 181 142 168Q179 152 210 146Q241 140 272 140Q308 140 332 148Q356 156 368 172Q380 189 380 214Q380 249 356 266Q331 282 284 282H230Q192 282 172 301Q152 320 152 355Q152 390 172 409Q192 428 230 428H266Q295 428 316 436Q336 444 347 460Q358 475 358 498Q358 531 334 548Q311 565 265 565Q237 565 208 559Q179 553 146 538Q120 527 98 533Q77 539 64 556Q50 574 47 596Q44 617 54 638Q64 659 92 673Q134 694 184 705Q233 716 283 716Q362 716 418 693Q474 670 504 626Q533 583 533 522Q533 482 518 448Q503 414 474 392Q455 377 432 367Q484 353 516 315Q555 267 555 196Q555 132 522 85Q489 38 427 14Q365 -11 279 -11Z"], [600, "M406 -9Q364 -9 340 14Q317 37 317 82V118H116Q72 118 48 138Q23 158 23 199Q23 223 32 246Q41 268 64 300L308 656Q328 686 353 700Q378 714 412 714Q450 714 472 692Q494 669 494 623V257H518Q556 257 576 239Q595 221 595 188Q595 154 576 136Q556 118 518 118H494V82Q494 38 472 14Q449 -9 406 -9ZM317 257V451L186 257Z"], [600, "M295 -11Q247 -11 194 0Q141 11 96 34Q69 48 58 70Q48 93 52 116Q55 139 70 157Q84 175 106 180Q129 186 156 172Q189 156 224 148Q260 140 291 140Q325 140 349 150Q373 160 386 179Q398 198 398 224Q398 264 371 287Q344 310 299 310Q279 310 256 304Q232 298 207 281Q196 275 177 268Q158 260 138 260Q102 260 85 277Q68 294 68 325V627Q68 665 88 685Q109 705 146 705H460Q497 705 517 686Q537 667 537 630Q537 594 517 575Q497 556 460 556H241V432Q251 437 262 442Q301 456 347 456Q414 456 465 428Q516 399 544 348Q573 297 573 229Q573 157 540 102Q506 48 444 18Q381 -11 295 -11Z"], [600, "M328 -11Q235 -11 170 31Q106 73 72 152Q38 232 38 346Q38 433 60 502Q82 571 124 618Q166 666 226 691Q286 716 362 716Q403 716 445 706Q487 696 525 676Q549 664 558 644Q567 623 564 600Q562 578 549 560Q536 543 514 536Q493 529 466 541Q436 555 410 560Q384 565 360 565Q310 565 277 544Q244 524 227 482Q210 441 210 379V372Q218 387 228 401Q252 431 288 447Q323 463 367 463Q426 463 472 434Q518 404 545 352Q572 300 572 234Q572 162 541 107Q510 52 455 20Q400 -11 328 -11ZM318 129Q344 129 364 141Q383 153 394 175Q404 197 404 226Q404 256 394 278Q383 299 364 312Q344 324 318 324Q293 324 274 312Q254 299 243 278Q232 256 232 226Q232 197 243 175Q254 153 274 141Q293 129 318 129Z"], [600, "M177 -9Q143 -9 122 6Q101 22 98 48Q95 74 112 105L360 555H108Q71 555 50 574Q30 593 30 630Q30 667 50 686Q71 705 108 705H484Q521 705 546 685Q570 665 570 628Q570 596 560 572Q551 549 537 523L281 49Q265 18 240 4Q216 -9 177 -9Z"], [600, "M300 -11Q215 -11 153 14Q91 38 58 84Q25 130 25 193Q25 244 46 283Q66 322 102 347Q118 357 136 364Q105 380 83 408Q44 456 44 523Q44 584 75 627Q106 670 164 693Q222 716 300 716Q379 716 436 693Q494 670 525 627Q556 584 556 523Q556 478 538 440Q521 403 491 379Q479 370 466 363Q504 348 532 317Q575 267 575 193Q575 130 542 84Q509 38 448 14Q386 -11 300 -11ZM300 127Q353 127 381 148Q409 168 409 207Q409 247 381 267Q353 287 300 287Q247 287 219 267Q191 247 191 207Q191 168 219 148Q247 127 300 127ZM300 426Q329 426 349 435Q369 444 380 462Q390 479 390 502Q390 537 366 558Q342 578 300 578Q258 578 234 558Q211 537 211 502Q211 467 234 446Q258 426 300 426Z"], [600, "M238 -11Q197 -11 155 -1Q113 9 75 29Q51 41 42 62Q33 82 36 104Q38 127 51 144Q64 162 86 169Q107 176 134 164Q164 150 190 145Q216 140 240 140Q290 140 324 160Q357 181 374 222Q390 264 390 326V333Q383 318 373 305Q348 274 312 258Q277 242 233 242Q175 242 128 272Q82 301 55 354Q28 406 28 471Q28 543 59 598Q90 653 146 684Q201 716 272 716Q365 716 430 674Q494 632 528 552Q562 473 562 359Q562 272 540 203Q518 134 476 86Q434 39 374 14Q314 -11 238 -11ZM282 382Q308 382 328 394Q347 407 358 428Q368 450 368 479Q368 509 358 531Q347 553 328 564Q308 576 282 576Q256 576 237 564Q218 553 207 531Q196 509 196 479Q196 450 207 428Q218 407 237 394Q256 382 282 382Z"]];
 const numSvg = n => { let x = 0; const p = [...String(n)].map(c => { const [w, d] = DG[c], r = `<path transform="translate(${x} 0)" d="${d}"/>`; x += w; return r; }).join(""); return `<svg viewBox="-20 -20 ${x + 40} 745" style="height:calc(var(--rh)*1.6)"><g transform="matrix(1 0 0 -1 0 705)">${p}</g></svg>`; };
@@ -223,12 +226,12 @@ const bgHtml = () => { let h = "", d = weekStart().slice(0, 8) + "01"; const end
 const weeksHtml = C => { const w = weekStart(); return bgHtml() + Array.from({ length: NW }, (_, i) => `<div class=wkr>${weekHtml(addDay(w, i * 7), C)}</div>`).join(""); };
 // その月の1日の週を上に。選んだ日が n 週に入らないときは、入るところまで送る
 const topOf = (d, n) => Math.max(wi(d.slice(0, 8) + "01"), wi(d) + 1 - n);
-const monthAt = (y, rh) => { const d = addDay(weekStart(), (Math.round(y / rh) + 2) * 7 + 3); return d.slice(0, 4) + "年" + +d.slice(5, 7) + "月"; };
+const monthAt = (y, rh, k) => { const d = addDay(weekStart(), (Math.round(y / rh) + (k === undefined ? 2 : k)) * 7 + 3); return d.slice(0, 4) + "年" + +d.slice(5, 7) + "月"; };
 function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ日、evs＝コピー後の予定も入れた一覧）
   let h = "<div class=g>";
   for (let i = 0; i < 7; i++) {
     const d = addDay(w, i), hol = holName(d), n = +d.slice(8), cls = i === 0 || hol ? "sun" : i === 6 ? "sat" : "";
-    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n === 1 ? +d.slice(5, 7) + "/1" : n}</i></button>`;
+    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n}</i></button>`;
   }
   h += "</div>";
   const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []], over = [0, 0, 0, 0, 0, 0, 0];
@@ -260,17 +263,18 @@ function home(soft) {
   if (!soft || !$(".home")) { soft = 0; $("#app").innerHTML = `<div class=hd><b id=mt></b><span class=hb><button class=gr data-a=types aria-label="設定">${IC.gear}</button></span></div><div class="sg tabs">${[["plan", "予定"], ["money", "金額"]].map(x => `<button data-a=mode data-k=${x[0]} class="${MODE === x[0] ? "on" : ""}">${x[1]}</button>`).join("")}</div><div class=g>${[...W].map((x, i) => `<div class="w ${i ? i === 6 ? "sat" : "" : "sun"}">${x}</div>`).join("")}</div><div class=home><div class=cw></div></div><div class=pan id=pan></div><button class="fab hm" data-a=today aria-label="今日に戻る">${IC.home}</button><button class=fab data-a=add aria-label="予定を追加">${IC.plus}</button>`; }
   const c = $(".cw"), rh = rowH(view.open), y = soft ? c.scrollTop : null;
   c.style.setProperty("--rh", rh + "px"); c.innerHTML = weeksHtml(calC(rh)); if (!soft) centerNum();
-  c.style.paddingBottom = view.open ? calH(0) - calH(1) + "px" : "0";
-  c.scrollTop = y !== null ? y : view.y !== undefined ? view.y : topOf(sel, view.open ? 5 : 6) * rh;
+  c.style.paddingBottom = view.open ? calH(0) - calH(view.open) + "px" : "0";
+  c.scrollTop = y !== null ? y : view.y !== undefined ? view.y : topOf(sel, rowsOf(view.open)) * rh;
   c.onscroll = title; title(); panel();
-  const p = $("#pan"); p.style.height = calH(0) - calH(1) + "px"; p.classList.toggle("op", !!view.open); p.inert = !view.open;
+  const p = $("#pan"); p.style.height = calH(0) - calH(view.open || 1) + "px"; p.classList.toggle("op", !!view.open); p.inert = !view.open;
 }
-function title() { const c = $(".home .cw"); if (!c) return; if (!anim) view.y = c.scrollTop; $("#mt").textContent = monthAt(c.scrollTop, parseFloat(c.style.getPropertyValue("--rh"))); }
+// 見出しの年月：出している週のまん中で決める（1週だけ出しているときは、その週）
+function title() { const c = $(".home .cw"); if (!c) return; if (!anim) view.y = c.scrollTop; $("#mt").textContent = monthAt(c.scrollTop, parseFloat(c.style.getPropertyValue("--rh")), view.open === 2 ? 0 : 2); }
 // 週の高さを変えながら、選んだ日の週が見える所に来るように送る
 function setOpen(o) {
-  if (anim) return; const c = $(".cw"), A = rowH(view.open), B = rowH(o), i = wi(sel), n = o ? 5 : 6, y0 = i * A - c.scrollTop, y1 = Math.max(0, Math.min(n - 1, Math.round(y0 / A))) * B, v = view;
-  view.open = o; if (o) { panel(); c.style.paddingBottom = calH(0) - calH(1) + "px"; c.innerHTML = weeksHtml(calC(B)); }
-  const p = $("#pan"); p.style.transform = ""; p.classList.toggle("op", !!o); p.inert = !o; anim = 1;
+  if (anim) return; const c = $(".cw"), A = rowH(view.open), B = rowH(o), i = wi(sel), n = rowsOf(o), y0 = i * A - c.scrollTop, y1 = Math.max(0, Math.min(n - 1, Math.round(y0 / A))) * B, v = view;
+  view.open = o; if (o) { panel(); c.style.paddingBottom = calH(0) - calH(o) + "px"; c.innerHTML = weeksHtml(calC(B)); }
+  const p = $("#pan"); p.style.transform = ""; if (o) p.style.height = calH(0) - calH(o) + "px"; p.classList.toggle("op", !!o); p.inert = !o; anim = 1;
   const t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 300;
   const f = t => { if (view !== v || !c.isConnected) { anim = 0; return; } const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - (1 - k) ** 3, h = A + (B - A) * e; c.style.setProperty("--rh", h + "px"); c.scrollTop = i * h - (y0 + (y1 - y0) * e); if (k < 1) requestAnimationFrame(f); else { anim = 0; home(true); } };
   requestAnimationFrame(f);
@@ -510,7 +514,7 @@ function sheet(h) { $("#sh").innerHTML = "<div>" + h + "</div>"; $("#sh").classN
 const COLS = ["#82ce97", "#5fc3b5", "#7fb8e6", "#8d9fe0", "#b79ad8", "#e79ac0", "#ee8f86", "#efaa6b", "#e3c04f", "#a3aeb8"];
 const sumOf = t => t.steps.reduce((a, x) => a + x[1], 0);
 function types() {
-  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div></div><div class=cr><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a><br><a href="https://open-meteo.com/" target=_blank rel=noopener>Weather data by Open-Meteo.com</a></div>`;
+  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div></div><div class=yc><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a><br><a href="https://open-meteo.com/" target=_blank rel=noopener>Weather data by Open-Meteo.com</a></div>`;
 }
 function type() {
   const t = view.t, y = $(".sc") && view.drawn ? $(".sc").scrollTop : 0; view.drawn = 1;
@@ -530,8 +534,8 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, k = b.dataset.k, i = +b.dataset.i, e = view.e, t = view.t;
   const F = {
-    mode() { if (anim || MODE === k) return; MODE = k; home(); if (k === "money") loadMoney(Date.now() - moneyAt > 60000); },
-    pop, today() { if (anim) return; sel = today(); mark(); $(".cw").scrollTo({ top: topOf(sel, view.open ? 5 : 6) * rowH(view.open), behavior: "smooth" }); },
+    mode() { setMode(k); },
+    pop, today() { if (anim) return; sel = today(); mark(); $(".cw").scrollTo({ top: topOf(sel, rowsOf(view.open)) * rowH(view.open), behavior: "smooth" }); },
     day() { if (anim) return; const d = b.dataset.d; if (view.open && d === sel) return setOpen(0); sel = d; mark(); if (view.open) show(); else setOpen(1); }, dmv() { moveDay(i); },
     open() { if (b.dataset.id.startsWith("tmp")) return toast("保存しています"); go({ v: "detail", id: b.dataset.id, d: sel }); }, add() { go({ v: "edit", e: newEvent() }); },
     edit() { go({ v: "edit", e: clone(EV.find(x => x.id === view.id)) }); },
@@ -567,17 +571,27 @@ document.addEventListener("input", ev => {
   if (x.dataset.s) { const s = t.steps[+x.dataset.i]; if (x.dataset.s === "0") s[0] = x.value; else { const n = numIn(x.value); if (n !== undefined) { s[1] = n || 0; $("#sum").textContent = sumOf(t); } } }
 });
 document.addEventListener("change", ev => { if (/^[se][dt]$/.test(ev.target.dataset.f || "")) readEdit(ev.target); });
+// 欄の上の部分：上へ引くといちばん上まで広げ、下へ引くと1段ずつ戻す（広げた状態 → ふつう → 閉じる）
 document.addEventListener("pointerdown", ev => {
   const c = ev.target.closest("#pan"); if (!c || anim || ev.target.closest(".swp.op, .tb")) return;
   const top = !!ev.target.closest("#ph"), sw = ev.target.closest(".swp"), card = sw && sw.querySelector(".tb"), x0 = ev.clientX, y0 = ev.clientY; let dx = 0, dy = 0, on = "";
   const off = () => { c.removeEventListener("pointermove", mv); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); };
   const mv = m => { dx = m.clientX - x0; dy = m.clientY - y0;
     if (!on) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return; if (Math.abs(dx) > Math.abs(dy)) { if (card && dx < 0) return off(); on = "x"; } else if (top) { on = "y"; c.classList.add("dr"); } else return off(); c.setPointerCapture(ev.pointerId); }
-    if (on === "y") c.style.transform = `translateY(${Math.max(0, dy)}px)`; else $(".pl").style.transform = `translateX(${dx * .5}px)`; };
-  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { if (ok && dy > 60) setOpen(0); else c.style.transform = ""; } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
+    if (on === "y") c.style.transform = `translateY(${Math.max(view.open === 1 ? -24 : 0, dy)}px)`; else $(".pl").style.transform = `translateX(${dx * .5}px)`; };
+  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { if (ok && dy > 60) setOpen(view.open === 2 ? 1 : 0); else if (ok && dy < -40 && view.open === 1) setOpen(2); else c.style.transform = ""; } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
   c.addEventListener("pointermove", mv); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 });
 let noClick = 0;
+// 月の画面を横になぞると「予定」と「金額」を切り替える（左へ＝金額、右へ＝予定）。縦に送るときは働かない
+document.addEventListener("pointerdown", ev => {
+  const c = ev.target.closest(".home .cw"); if (!c || anim) return;
+  const x0 = ev.clientX, y0 = ev.clientY; let dx = 0, dy = 0;
+  const off = () => { c.removeEventListener("pointermove", mv); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", off); };
+  const mv = m => { dx = m.clientX - x0; dy = m.clientY - y0; };
+  const up = () => { off(); if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return; noClick = 1; setMode(dx < 0 ? "money" : "plan"); };
+  c.addEventListener("pointermove", mv); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", off);
+});
 const closeSw = x => document.querySelectorAll(".swp.op").forEach(w => { if (w !== x) { w.classList.remove("op"); w.querySelector(".c").style.transform = ""; setTimeout(() => { if (!w.classList.contains("op")) w.classList.remove("a"); }, 200); } });
 document.addEventListener("pointerdown", ev => {
   noClick = 0; const c = ev.target.closest(".swp .c"), w = c && c.parentNode;
@@ -588,7 +602,7 @@ document.addEventListener("pointerdown", ev => {
   const up = () => { c.removeEventListener("pointermove", mv); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); c.classList.remove("mv0"); if (!on) { if (s0) { noClick = 1; closeSw(); } return; } noClick = 1; if (dx < -40) { closeSw(w); w.classList.add("op"); c.style.transform = "translateX(-80px)"; } else { w.classList.add("op"); closeSw(); } };
   c.addEventListener("pointermove", mv); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 });
-document.addEventListener("click", ev => { if (noClick && ev.target.closest(".swp .c, .pan")) { ev.stopPropagation(); ev.preventDefault(); } noClick = 0; }, true);
+document.addEventListener("click", ev => { if (noClick && ev.target.closest(".swp .c, .pan, .cw")) { ev.stopPropagation(); ev.preventDefault(); } noClick = 0; }, true);
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT" && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); ev.target.blur(); } });
 document.addEventListener("click", ev => { const a = document.activeElement; if (a && a.tagName === "INPUT" && !ev.target.closest("input, label, button")) a.blur(); });
 let day0 = today();
