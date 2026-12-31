@@ -234,7 +234,7 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
     h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n}</i></button>`;
   }
   h += "</div>";
-  const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []], over = [0, 0, 0, 0, 0, 0, 0];
+  const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []];
   const list = [], col = (i, k) => `left:calc(8px + (100% - 16px)*${i}/7${k ? " + 1px" : ""});width:calc((100% - 16px)/7${k ? " - 2px" : ""})`;
   if (C.money) { // 「金額」：その日の利用額と、支払日の「支払 7万」。予定は出さない
     for (let i = 0; i < 7; i++) { const d = addDay(w, i), u = useOn(d), p = payOn(d), t = tot(u, 2);
@@ -248,12 +248,11 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
   list.sort((x, y) => (y.h || 0) - (x.h || 0) || (y.nw || 0) - (x.nw || 0) || (y.long ? 1 : 0) - (x.long ? 1 : 0) || (x.s < y.s ? -1 : 1));
   list.forEach(x => {
     let L = 0; while (L < C.max && Array.from({ length: x.z - x.a + 1 }, (_, i) => used[x.a + i][L]).some(Boolean)) L++;
-    if (L >= C.max) { for (let i = x.a; i <= x.z; i++) over[i]++; return; }
+    if (L >= C.max) return; // マスに入りきらない予定は出さない（「+1」の印もなし。日を押すと全部見られる）
     for (let i = x.a; i <= x.z; i++) used[i][L] = 1;
     if (x.pay) { h += `<div class=pt style="top:${24 + L * 18}px;${col(x.a)}">${x.nm}</div>`; return; }
     h += `<div class="b${x.z > x.a ? " l" : ""}${x.cl ? " cl" : ""}${x.cr ? " cr" : ""}${x.nw ? " new" : ""}" style="background:${x.c};top:${24 + L * 18}px;left:calc(8px + (100% - 16px)*${x.a}/7 + 1px);width:calc((100% - 16px)*${x.z - x.a + 1}/7 - 2px)">${esc(x.nm)}</div>`;
   });
-  over.forEach((n, i) => { if (n) h += `<div class=more style="left:calc(8px + (100% - 16px)*${i}/7 + (100% - 16px)/14 + 9px)">+${n}</div>`; });
   return h;
 }
 let anim = 0;
