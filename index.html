@@ -539,7 +539,7 @@ document.addEventListener("click", ev => {
   const F = {
     mode() { setMode(k); },
     pop, today() { if (anim) return; sel = today(); mark(); $(".cw").scrollTo({ top: (view.open ? openTop() : topOf(sel, 6)) * rowH(), behavior: "smooth" }); },
-    day() { if (anim) return; const d = b.dataset.d; if (view.open && d === sel) return setOpen(0); sel = d; mark(); if (view.open) show(); else setOpen(1); }, dmv() { moveDay(i); },
+    day() { if (anim) return; const d = b.dataset.d, o = view.open; if (d !== sel) { sel = d; mark(); } setOpen(o ? 0 : 1); }, dmv() { moveDay(i); },
     open() { if (b.dataset.id.startsWith("tmp")) return toast("保存しています"); go({ v: "detail", id: b.dataset.id, d: sel }); }, add() { go({ v: "edit", e: newEvent() }); },
     edit() { go({ v: "edit", e: clone(EV.find(x => x.id === view.id)) }); },
     pick() { e.type = k; edit(); }, prep() { e.prep = k || null; edit(); }, save: saveEvent, yahoo,
@@ -574,15 +574,15 @@ document.addEventListener("input", ev => {
   if (x.dataset.s) { const s = t.steps[+x.dataset.i]; if (x.dataset.s === "0") s[0] = x.value; else { const n = numIn(x.value); if (n !== undefined) { s[1] = n || 0; $("#sum").textContent = sumOf(t); } } }
 });
 document.addEventListener("change", ev => { if (/^[se][dt]$/.test(ev.target.dataset.f || "")) readEdit(ev.target); });
-// 欄の上の部分：上下に引くと欄の高さを自由に変えられる（いちばん低い所よりさらに下へ引く・下へ速くはじくと閉じる）
+// 欄の上の部分：上下に引くと欄の高さを自由に変えられる（下へ引いただけでは閉じない。閉じるのは、いちばん低い所からさらに 50px より下まで引いて離したとき・カレンダーの日を押したとき（同じ日でも別の日でも。別の日ならその日が選ばれる）。欄を開いたまま日を替えるのは、欄の ‹ › か横なぞり）
 document.addEventListener("pointerdown", ev => {
   const c = ev.target.closest("#pan"); if (!c || anim || ev.target.closest(".swp.op, .tb")) return;
-  const top = !!ev.target.closest("#ph"), sw = ev.target.closest(".swp"), card = sw && sw.querySelector(".tb"), x0 = ev.clientX, y0 = ev.clientY, h0 = c.offsetHeight, t0 = Date.now(); let dx = 0, dy = 0, on = "";
+  const top = !!ev.target.closest("#ph"), sw = ev.target.closest(".swp"), card = sw && sw.querySelector(".tb"), x0 = ev.clientX, y0 = ev.clientY, h0 = c.offsetHeight; let dx = 0, dy = 0, on = "";
   const off = () => { c.removeEventListener("pointermove", mv); c.removeEventListener("pointerup", up); c.removeEventListener("pointercancel", up); };
   const mv = m => { dx = m.clientX - x0; dy = m.clientY - y0;
     if (!on) { if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return; if (Math.abs(dx) > Math.abs(dy)) { if (card && dx < 0) return off(); on = "x"; } else if (top) { on = "y"; c.classList.add("dr"); } else return off(); c.setPointerCapture(ev.pointerId); }
     if (on === "y") { const h = h0 - dy, lo = panMin(); c.style.height = Math.max(lo, Math.min(panMax(), h)) + "px"; c.style.transform = h < lo ? `translateY(${lo - h}px)` : ""; } else $(".pl").style.transform = `translateX(${dx * .5}px)`; };
-  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { const h = h0 - dy; c.style.transform = ""; if (ok && (h < panMin() - 50 || (dy > 60 && Date.now() - t0 < 300))) { c.style.height = panH() + "px"; setOpen(0); } else { if (ok) LS.set("ph", Math.max(panMin(), Math.min(panMax(), h)) / allH()); c.style.height = panH() + "px"; $(".cw").style.paddingBottom = panH() + "px"; show(); } } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
+  const up = u => { off(); if (!on) return; noClick = 1; c.classList.remove("dr"); const ok = u.type === "pointerup"; if (on === "y") { const h = h0 - dy; c.style.transform = ""; if (ok && h < panMin() - 50) { c.style.height = panH() + "px"; setOpen(0); } else { if (ok) LS.set("ph", Math.max(panMin(), Math.min(panMax(), h)) / allH()); c.style.height = panH() + "px"; $(".cw").style.paddingBottom = panH() + "px"; show(); } } else { $(".pl").style.transform = ""; if (ok && Math.abs(dx) > 60) moveDay(dx < 0 ? 1 : -1); } };
   c.addEventListener("pointermove", mv); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
 });
 let noClick = 0;
