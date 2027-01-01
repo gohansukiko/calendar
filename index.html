@@ -55,7 +55,7 @@ textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;pa
 .sgs:empty{display:none}.sgs{border-top:1px solid var(--ln);margin:0 -14px;background:#f7fbf8}.sgs button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 14px;border-top:1px solid var(--ln)}.sgs button:first-child{border:0}.sgs .n{flex:1;min-width:0}.sgs .n>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kd{font-size:11px;font-weight:700;color:var(--t);background:var(--soft);border-radius:6px;padding:3px 0;width:38px;text-align:center;flex:none}
 .tr{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:4px 0 12px;padding:12px;border-radius:12px;background:var(--soft);color:var(--t);font-weight:700}.tr svg{width:20px;height:20px}
 .ps:empty{display:none}.ps{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.ps::-webkit-scrollbar{display:none}.ps button{flex:none;display:flex;gap:9px;border:1px solid var(--ln);border-radius:13px;padding:9px 14px 9px 10px;max-width:190px}.ps b,.ps .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps span:last-child{min-width:0}
-.tsb{position:relative}.tst{position:absolute;right:70px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;border:1px solid var(--ln);color:var(--t);padding:4px}.tst svg{width:16px;height:16px;display:block}.tst:after{content:"";position:absolute;inset:-10px -6px -10px -12px}.b.tm{text-align:left;padding-left:1px}.b.tm u{display:inline-block;width:22.5px;margin-right:2px;text-align:right;text-decoration:none;font-size:8.5px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.b.tm.s{font-size:9px;letter-spacing:-.05em}.btn.ln{background:var(--soft);color:var(--t)}.btn:disabled{opacity:.4}
+.tsb{position:relative}.tst{position:absolute;right:70px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;border:1px solid var(--ln);color:var(--t);padding:4px}.tst svg{width:16px;height:16px;display:block}.tst:after{content:"";position:absolute;inset:-10px -6px -10px -12px}.b.tm{text-align:left;padding-left:2px}.b.tm u{margin-right:3px;text-decoration:none;font-size:8.5px;font-weight:600;letter-spacing:-.03em}.b.tm u,.c .tm,.tl>b:first-child{font-variant-numeric:tabular-nums}s{visibility:hidden;text-decoration:none}.c .tm{white-space:nowrap}.tl{grid-template-columns:62px 28px 1fr auto}.tl>b:first-child{text-align:right;padding-right:9px}.btn.ln{background:var(--soft);color:var(--t)}.btn:disabled{opacity:.4}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;padding-bottom:10px}.cg button{height:42px;text-align:center;font-size:16px}.cg i{font-style:normal;display:inline-block;width:36px;height:36px;line-height:36px;border-radius:50%}.cg .o i{box-shadow:inset 0 0 0 1.5px var(--g)}.cg .on i{background:var(--t);color:#fff;font-weight:700}.mh{display:flex;align-items:center;justify-content:space-between;height:48px;font-weight:700}.mh button{width:44px;height:44px;text-align:center;color:var(--t);font-size:22px}
 .hh{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;font-weight:700;color:var(--t)}.hh span{flex:1}.hh svg:last-child{transition:transform .2s}.hh[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 .hq{width:100%;text-align:left;background:var(--soft);border-radius:10px;padding:9px 12px}.hl{max-height:264px;overflow-y:auto;margin:8px -14px 0;border-top:1px solid var(--ln);overscroll-behavior:contain}.hl button{display:flex;gap:11px;width:100%;padding:9px 14px;border-top:1px solid var(--ln)}.hl button:first-child{border:0}.hl button>span:last-child{flex:1;min-width:0}.hl b,.hl .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -283,7 +283,7 @@ function centerTtl() {
     b.append(k); const q = b.getBoundingClientRect(), dy = (q.top + q.bottom) / 2 - k.getBoundingClientRect().bottom + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; k.remove();
     if (Math.abs(dy) <= 6) document.documentElement.style.setProperty("--ty", Math.round(dy * 4) / 4 + "px"); } catch (e) {}
 }
-const W = "日月火水木金土", mdw = d => +d.slice(5, 7) + "/" + +d.slice(8, 10) + "（" + W[wday(d)] + "）";
+const W = "日月火水木金土", tmH = t => (/^\d:/.test(t) ? "<s>0</s>" : "") + t, mdw = d => +d.slice(5, 7) + "/" + +d.slice(8, 10) + "（" + W[wday(d)] + "）";
 const top3 = (l, t, r) => `<div class=top>${l}<b>${esc(t)}</b>${r || "<span></span>"}</div>`, backX = () => `<button class=xb data-a=shut aria-label="閉じる">${sv('<path stroke-width=2.400 d="M6 6l12 12M18 6L6 18"/>')}</button>`, okB = (a, off) => `<button class=ok data-a=${a} aria-label="保存"${off ? " disabled" : ""}>${IC.ok}</button>`, okL = (a, n) => `<button class=btn data-a=${a}>${n || ""}保存</button>`; // 保存は2か所：okB＝右上の丸（送っても残る）、okL＝いちばん下
 
 // ---------- 月の画面 ----------
@@ -346,7 +346,7 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
     if (L >= C.max) return; // マスに入りきらない予定は出さない（「+1」の印もなし。日を押すと全部見られる）
     for (let i = x.a; i <= x.z; i++) used[i][L] = 1;
     if (x.pay) { h += `<div class="pt pc" style="top:${24 + L * 18}px;${col(x.a, 1)}">${x.nm}</div>`; return; }
-    h += `<div class="b${x.z > x.a ? " l" : ""}${x.cl ? " cl" : ""}${x.cr ? " cr" : ""}${x.nw ? " new" : ""}${x.tm ? " tm" + (x.z === x.a && [...x.nm].length > 2 ? " s" : "") : ""}" style="background:${x.c};top:${24 + L * 18}px;left:calc(8px + (100% - 16px)*${x.a}/7 + 1px);width:calc((100% - 16px)*${x.z - x.a + 1}/7 - 2px)">${x.tm ? `<u>${x.tm}</u>` : ""}${esc(x.nm)}</div>`;
+    h += `<div class="b${x.z > x.a ? " l" : ""}${x.cl ? " cl" : ""}${x.cr ? " cr" : ""}${x.nw ? " new" : ""}${x.tm ? " tm" : ""}" style="background:${x.c};top:${24 + L * 18}px;left:calc(8px + (100% - 16px)*${x.a}/7 + 1px);width:calc((100% - 16px)*${x.z - x.a + 1}/7 - 2px)">${x.tm ? `<u>${tmH(x.tm)}</u>` : ""}${esc(x.nm)}</div>`;
   });
   return h;
 }
@@ -395,7 +395,7 @@ function panel() {
   $("#pan").innerHTML = `<div class=ph id=ph><i></i><div class=dh><button data-a=dmv data-i=-1 aria-label="前の日">‹</button><span>${mdw(sel)}${hol ? ` <small class=sub>${hol}</small>` : ""}</span><button data-a=dmv data-i=1 aria-label="次の日">›</button></div></div><div class=pl>` + (MODE === "money" ? moneyPanel() : list.length ? list.map(e => {
     const p = P[e.id], n = dayDiff(e.start, lastDay(e)) + 1, i = dayDiff(e.start, sel) + 1, tm = e.allDay ? "終日" : e.start.slice(0, 10) === sel ? hm(e.start) : "";
     const g = !p || p.same ? "" : p.need ? "<span class=warn>移動時間を入れる</span>" : (p.begin ? (p.late ? "準備 " : "起きる ") + `<b>${hm(p.begin)}</b><br>` : "") + `出る <b>${hm(p.leave)}</b>`;
-    return `<div class=swp>${e.ro ? "" : `<button class=tb data-a=trash data-id="${esc(e.id)}" aria-label="削除">${IC.trash}</button>`}<button class=c data-a=open data-id="${esc(e.id)}"><span class=tm>${tm}</span><span class=k style="background:${typeOf(S, e.type).color}"></span><span class=nm>${esc(e.title)}<br><span class=sub>${esc([n > 1 ? i + "日目 / " + n + "日" : "", e.place].filter(Boolean).join("・")) || typeOf(S, e.type).name}</span></span><span class=gt>${g}</span></button></div>`;
+    return `<div class=swp>${e.ro ? "" : `<button class=tb data-a=trash data-id="${esc(e.id)}" aria-label="削除">${IC.trash}</button>`}<button class=c data-a=open data-id="${esc(e.id)}"><span class=tm>${tmH(tm)}</span><span class=k style="background:${typeOf(S, e.type).color}"></span><span class=nm>${esc(e.title)}<br><span class=sub>${esc([n > 1 ? i + "日目 / " + n + "日" : "", e.place].filter(Boolean).join("・")) || typeOf(S, e.type).name}</span></span><span class=gt>${g}</span></button></div>`;
   }).join("") : '<div class=note style="text-align:center;margin-top:18px">予定なし</div>') + "</div>";
 }
 
@@ -500,7 +500,8 @@ let yget = urls => new Promise(res => {
 addEventListener("message", e => { if (!yf || e.source !== yf.contentWindow || !e.data || !yW[e.data.id] || !Array.isArray(e.data.out)) return; const f = yW[e.data.id]; delete yW[e.data.id]; f(e.data.out); });
 // 聞くことの形：[["local"（店・建物・駅）か "geo"（住所）, 項目], …]。答えは同じ順で、だめだった分は null
 const yDirect = reqs => yget(reqs.map(r => (r[0] === "geo" ? YG : YL) + "?" + new URLSearchParams(Object.assign({ appid: YID, output: "jsonp" }, r[1]))));
-const yGas = reqs => api({ action: "y", reqs }).then(r => (r.ok && Array.isArray(r.out) ? r.out : reqs.map(() => null)));
+const yGas4 = reqs => api({ action: "y", reqs }).then(r => (r.ok && Array.isArray(r.out) ? r.out : reqs.map(() => null)));
+const yGas = reqs => Promise.all(reqs.flatMap((r, i) => (i % 4 ? [] : [yGas4(reqs.slice(i, i + 4))]))).then(l => l.flat()); // Apps Script は1回に4つまで
 const arr = v => (Array.isArray(v) ? v : v ? [v] : []);
 const ent = s => String(s === null || s === undefined ? "" : s).replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
 const stOf = f => { const seen = {}, l = []; arr((f.Property || {}).Station).forEach(s => { const n = ent(s.Name); if (n && !seen[n]) { seen[n] = 1; l.push(n); } }); return l.slice(0, 3); }; // 同じ駅が出口ちがいで重なるので、駅名でまとめる
@@ -525,23 +526,24 @@ async function here(get) {
 async function ySearch(text, kinds, get) {
   const want = k => kinds.includes(k), addr = /[都道府県市区町村]|\d/.test(text), isSt = /駅$/.test(text), loc = await here(get), reqs = [], at = {};
   const add = (k, u, p) => { at[k] = reqs.length; reqs.push([u, p]); };
-  if (want("建物") || (want("駅") && isSt)) { add("far", "local", { query: text, sort: "match", results: 20, detail: "full" }); if (loc) add("near", "local", { query: text, lat: loc.lat, lon: loc.lon, dist: 20, sort: "dist", results: 20, detail: "full" }); } // 既定の並びだと名前の合う場所が上に来ないので、合う順（match）で聞く
-  if (want("駅") && !isSt) add("sta", "local", { query: text + "駅", sort: "match", results: 10, detail: "full" }); // 「新宿」でも駅が出るように、「駅」を付けた言葉でも聞く
+  const alt = [text].concat(ways(text)); alt.forEach((text, v) => { // 書き方のちがう名前でも聞く
+  if (want("建物") || (want("駅") && isSt)) { add("far" + v, "local", { query: text, sort: "match", results: 20, detail: "full" }); if (loc) add("near" + v, "local", { query: text, lat: loc.lat, lon: loc.lon, dist: 20, sort: "dist", results: 20, detail: "full" }); } // 既定の並びだと名前の合う場所が上に来ないので、合う順（match）で聞く
+  if (want("駅") && !isSt) add("sta" + v, "local", { query: text + "駅", sort: "match", results: 10, detail: "full" }); }); // 「新宿」でも駅が出るように、「駅」を付けた言葉でも聞く
   if (want("住所") && addr) add("geo", "geo", { query: text, results: 3 });
   if (!reqs.length) return [];
   const res = await get(reqs); if (res.every(r => !r)) return null;
-  const F = k => (at[k] === undefined ? [] : arr((res[at[k]] || {}).Feature)), sta = [], bld = [], adr = [], seen = {}, base = text.replace(/駅$/, ""), key = s => s.replace(/[\s　]/g, "").replace(/[（(][^（()）]*[)）]$/, "");
-  const rank = n => (n === text || n === base ? 0 : n.indexOf(base) === 0 ? 1 : 2);
-  F("sta").map(f => [f, 1, 0]).concat(F("near").map(f => [f, 0, 1]), F("far").map(f => [f, 0, 0])).forEach(([f, only, near]) => {
+  const F = k => (at[k] === undefined ? [] : arr((res[at[k]] || {}).Feature)), FF = k => alt.flatMap((x, v) => F(k + v)), sta = [], bld = [], adr = [], seen = {}, base = cn(text.replace(/駅$/, "")), key = s => cn(s).replace(/[\s　]/g, "").replace(/[（(][^（()）]*[)）]$/, "");
+  const rank = s => { const n = cn(s); return n === cn(text) || n === base ? 0 : n.indexOf(base) === 0 ? 1 : 2; };
+  FF("sta").map(f => [f, 1, 0]).concat(FF("near").map(f => [f, 0, 1]), FF("far").map(f => [f, 0, 0])).forEach(([f, only, near]) => {
     const P = f.Property || {}, name = ent(f.Name), m = /^(.+?)駅(（.*）)?$/.exec(name), d = kmOf(loc, llOf(f));
     if (m && arr(P.Genre).some(g => /駅/.test(g.Name))) { // 「新宿駅（JR）」「新宿駅（小田急）」… は「新宿」1つにまとめる
-      const n = m[1].split(/[\s　・]/).pop(); if (n && want("駅") && !seen["駅" + n]) { seen["駅" + n] = 1; sta.push({ x: ["駅", n, "", ent(P.Address), null, ptOf(llOf(f))], r: rank(n), d }); } return;
+      const n = m[1].split(/[\s　・]/).pop(); if (n && want("駅") && !seen["駅" + cn(n)]) { seen["駅" + cn(n)] = 1; sta.push({ x: ["駅", n, "", ent(P.Address), null, ptOf(llOf(f))], r: rank(n), d }); } return;
     }
     if (only || !name || !want("建物") || seen["建" + key(name)]) return;
     seen["建" + key(name)] = 1; const st = stOf(f), x = ["建物", name, "", ent(P.Address), st.length ? st : null, ptOf(llOf(f))];
     bld.push({ x, g: rank(name) ? (near ? 1 : 2) : 0, d });
   });
-  const stn = {}; sta.forEach(o => { stn[o.x[1]] = 1; }); // 駅と同じ名前の店（「新宿」という店など）は、駅が候補にあるときは出さない
+  const stn = {}; sta.forEach(o => { stn[cn(o.x[1])] = 1; }); // 駅と同じ名前の店（「新宿」という店など）は、駅が候補にあるときは出さない
   for (let i = bld.length - 1; i >= 0; i--) { const k = key(bld[i].x[1]).replace(/駅$/, ""); if (stn[k]) bld.splice(i, 1); }
   sta.sort((a, b) => a.r - b.r || a.d - b.d); bld.sort((a, b) => a.g - b.g || (a.g < 2 ? a.d - b.d : 0)); // 名前がぴったりの場所 → 近くの場所（近い順）→ そのほか
   const geo = F("geo").slice(0, 2).map(f => ({ name: ent((f.Property || {}).Address || f.Name), ll: llOf(f) })).filter(g => g.name && g.ll);
@@ -553,7 +555,11 @@ async function ySearch(text, kinds, get) {
   const s = sta.slice(0, want("建物") ? 3 : 8).map(o => o.x), b = bld.map(o => o.x);
   return (addr && adr.length ? adr.concat(s, b) : s.concat(b, adr)).slice(0, 20);
 }
-const nz = t => t.normalize("NFKC").trim().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+const nz = t => cn(t.normalize("NFKC").trim()).replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+// 地名の書き方のちがい：漢字にはさまれた「の・ノ」と「ヶ・ケ・が」は同じものとして扱う（竹の塚＝竹ノ塚、霞が関＝霞ヶ関）。cn＝そろえた形、ways＝ほかの書き方（2つまで）
+const KJ = (t, set, to) => t.replace(new RegExp("([一-龠々])[" + set + "](?=[一-龠々])", "g"), "$1" + to);
+const cn = t => KJ(KJ(t, "のノ", "の"), "ヶケが", "が");
+const ways = t => [...new Set([KJ(t, "のノ", "の"), KJ(t, "のノ", "ノ"), KJ(t, "ヶケが", "が"), KJ(t, "ヶケが", "ケ"), KJ(t, "ヶケが", "ヶ")])].filter(x => x !== t).slice(0, 2);
 const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data-i=${i}><span class=kd>${x[0]}</span><span class=n><b>${esc(x[1])}</b>${x[4] ? `<span class=sub>最寄駅 ${esc(stName(x[4][0]))}</span>` : ""}</span></button>`).join("");
 // 通知の設定
 const ntc = () => Object.assign({}, NOTICE, S.notice || {});
