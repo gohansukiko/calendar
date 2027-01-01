@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="カレンダー"><meta name="theme-color" content="#ffffff"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<link rel="apple-touch-icon" href="icon.png"><title>カレンダー</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>カレンダー</title>
 <style>
 :root{--g:#82ce97;--t:#2c7a4c;--soft:#e8f6ee;--ln:#dde8e1;--sub:#66746c;--tx:#17301f;--red:#d2453c;--sat:#3f78b5}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#fff}
@@ -55,7 +55,7 @@ textarea{width:100%;height:96px;border:1px solid var(--ln);border-radius:12px;pa
 .sgs:empty{display:none}.sgs{border-top:1px solid var(--ln);margin:0 -14px;background:#f7fbf8}.sgs button{display:flex;gap:10px;align-items:center;width:100%;padding:9px 14px;border-top:1px solid var(--ln)}.sgs button:first-child{border:0}.sgs .n{flex:1;min-width:0}.sgs .n>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kd{font-size:11px;font-weight:700;color:var(--t);background:var(--soft);border-radius:6px;padding:3px 0;width:38px;text-align:center;flex:none}
 .tr{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:4px 0 12px;padding:12px;border-radius:12px;background:var(--soft);color:var(--t);font-weight:700}.tr svg{width:20px;height:20px}
 .ps:empty{display:none}.ps{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}.ps::-webkit-scrollbar{display:none}.ps button{flex:none;display:flex;gap:9px;border:1px solid var(--ln);border-radius:13px;padding:9px 14px 9px 10px;max-width:190px}.ps b,.ps .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ps span:last-child{min-width:0}
-.btn.ln{background:var(--soft);color:var(--t)}.btn:disabled{opacity:.4}
+.tsb{position:relative}.tst{position:absolute;right:70px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:#fff;border:1px solid var(--ln);color:var(--t);padding:4px}.tst svg{width:16px;height:16px;display:block}.tst:after{content:"";position:absolute;inset:-10px -6px -10px -12px}.btn.ln{background:var(--soft);color:var(--t)}.btn:disabled{opacity:.4}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;padding-bottom:10px}.cg button{height:42px;text-align:center;font-size:16px}.cg i{font-style:normal;display:inline-block;width:36px;height:36px;line-height:36px;border-radius:50%}.cg .o i{box-shadow:inset 0 0 0 1.5px var(--g)}.cg .on i{background:var(--t);color:#fff;font-weight:700}.mh{display:flex;align-items:center;justify-content:space-between;height:48px;font-weight:700}.mh button{width:44px;height:44px;text-align:center;color:var(--t);font-size:22px}
 .hh{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;font-weight:700;color:var(--t)}.hh span{flex:1}.hh svg:last-child{transition:transform .2s}.hh[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 .hq{width:100%;text-align:left;background:var(--soft);border-radius:10px;padding:9px 12px}.hl{max-height:264px;overflow-y:auto;margin:8px -14px 0;border-top:1px solid var(--ln);overscroll-behavior:contain}.hl button{display:flex;gap:11px;width:100%;padding:9px 14px;border-top:1px solid var(--ln)}.hl button:first-child{border:0}.hl button>span:last-child{flex:1;min-width:0}.hl b,.hl .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -243,11 +243,17 @@ async function push(q, ok, fail) {
   fail(); keep(); if (view.v === "home") home(true);
   toast(r.error === "gone" ? "ほかで消された予定です" : "保存できませんでした", 1); load(); return false;
 }
+// トーストの字を、左の丸の中心の高さにそろえる：実際の字の上下の幅を測って、ずれの分だけ動かす（字体で変わるため）
+function centerTo() {
+  try { const s = $("#to span"), i = $("#to i").getBoundingClientRect(), cs = getComputedStyle(s), x = document.createElement("canvas").getContext("2d"), k = document.createElement("span"); k.style.cssText = "display:inline-block;width:0;height:0"; x.font = cs.fontWeight + " " + parseFloat(cs.fontSize) * 10 + "px " + cs.fontFamily; const m = x.measureText("送信中"); // 10倍で測って割る（そのままだと1px単位に丸められる）
+    s.append(k); const dy = (i.top + i.bottom) / 2 - k.getBoundingClientRect().bottom + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 20; k.remove();
+    if (Math.abs(dy) <= 5) s.style.cssText = "display:inline-block;transform:translateY(" + Math.round(dy * 4) / 4 + "px)"; } catch (e) {}
+}
 let toT; // 知らせ：できた＝緑のチェック、できなかった・足りない＝赤のバツ（er＝1）、途中＝グレー（er＝"wt"）
-function toast(t, er) { const e = $("#to"), f = document.activeElement, c = er === "wt" ? " wt" : er ? " er" : ""; e.innerHTML = `<i aria-hidden=true>${sv(er === "wt" ? '<path d="M6 12h.01M12 12h.01M18 12h.01"/>' : er ? '<path d="M6 6l12 12M18 6L6 18"/>' : '<path d="M5 12.500l4.500 4.500L19 7.500"/>')}</i><span>${esc(t)}</span>`; e.className = "on" + c; if (f && f.tagName === "INPUT") f.blur(); clearTimeout(toT); toT = setTimeout(() => e.className = c.trim(), c === " er" ? 3000 : 1500); }
+function toast(t, er, hold) { const e = $("#to"), f = document.activeElement, c = er === "wt" ? " wt" : er ? " er" : ""; e.innerHTML = `<i aria-hidden=true>${sv(er === "wt" ? '<path d="M6 12h.01M12 12h.01M18 12h.01"/>' : er ? '<path d="M6 6l12 12M18 6L6 18"/>' : '<path d="M5 12.500l4.500 4.500L19 7.500"/>')}</i><span>${esc(t)}</span>`; e.className = "on" + c; centerTo(); if (f && f.tagName === "INPUT") f.blur(); clearTimeout(toT); if (!hold) toT = setTimeout(() => e.className = c.trim(), c === " er" ? 3000 : 1500); } // hold：次の知らせが出るまで出したままにする
 
 const sv = p => `<svg width=20 height=20 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round>${p}</svg>`;
-const IC = { pen: sv('<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500zM14.500 6l3 3"/>'), ok: sv('<path stroke-width=2.6 d="M5 12.500l4.500 4.500L19 7.500"/>'), trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'), copy: sv('<rect x=9 y=9 width=11 height=11 rx=2.5 /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.500V4.500A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5"/>'), hist: sv('<path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3.500 2"/>'), plus: sv('<path d="M12 4v16M4 12h16"/>'), home: sv('<path d="M4 11l8-7 8 7v7.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500z"/><path d="M9.500 20v-6h5v6"/>'), gear: sv('<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.650 1.650 0 0 0 .33 1.820l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.09a1.650 1.650 0 0 0-2.900-1.090l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06A1.650 1.650 0 0 0 3.090 14H3a2 2 0 1 1 0-4h.09a1.650 1.650 0 0 0 1.090-2.900l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.650 1.650 0 0 0 10 3.090V3a2 2 0 1 1 4 0v.09a1.650 1.650 0 0 0 2.900 1.090l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.650 1.650 0 0 0 20.910 10H21a2 2 0 1 1 0 4h-.09a1.650 1.650 0 0 0-1.510 1z"/>'), down: sv('<path d="M6 9l6 6 6-6"/>') };
+const IC = { bell: sv('<path d="M6 15.250V9.750a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 20.250h4"/>'), pen: sv('<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8 18.500zM14.500 6l3 3"/>'), ok: sv('<path stroke-width=2.6 d="M5 12.500l4.500 4.500L19 7.500"/>'), trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'), copy: sv('<rect x=9 y=9 width=11 height=11 rx=2.5 /><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.500V4.500A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5"/>'), hist: sv('<path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3.500 2"/>'), plus: sv('<path d="M12 4v16M4 12h16"/>'), home: sv('<path d="M4 11l8-7 8 7v7.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500z"/><path d="M9.500 20v-6h5v6"/>'), gear: sv('<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.650 1.650 0 0 0 .33 1.820l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.650 1.650 0 0 0-2.800 1.170V21a2 2 0 1 1-4 0v-.09a1.650 1.650 0 0 0-2.900-1.090l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06A1.650 1.650 0 0 0 3.090 14H3a2 2 0 1 1 0-4h.09a1.650 1.650 0 0 0 1.090-2.900l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.650 1.650 0 0 0 10 3.090V3a2 2 0 1 1 4 0v.09a1.650 1.650 0 0 0 2.900 1.090l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.650 1.650 0 0 0 20.910 10H21a2 2 0 1 1 0 4h-.09a1.650 1.650 0 0 0-1.510 1z"/>'), down: sv('<path d="M6 9l6 6 6-6"/>') };
 
 // ---------- 画面の切り替え ----------
 const isSh = v => v.v !== "home" && v.v !== "setup", still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -553,8 +559,45 @@ const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data
 const ntc = () => Object.assign({}, NOTICE, S.notice || {});
 function notice() {
   const n = view.n, row = (k, l, u) => `<label class=r><span class=n>${l}</span><input class=num type=text inputmode=numeric data-t=${k} value="${n[k]}">${u}</label>`;
-  $("#app").innerHTML = top3(backX(), "通知", okB("ntok")) + `<div class=sc><div class=bx><button class=r data-a=nton><span class=n>予定の通知</span><span class="sw${n.on ? " on" : ""}"></span></button></div>${n.on ? `<div class=h>前の日</div><div class=bx><div class=r><span class=n>時刻</span><button class=wv data-a=nteve>${hm("2000-01-01T" + n.eve)}</button></div></div><div class=h>当日</div><div class=bx>${row("wake", "起床のあと", "分後")}${row("pre", "出発・始まりの前", "分前")}</div>` : ""}<button class=btn data-a=ntok>保存</button></div>`;
+  $("#app").innerHTML = top3(backX(), "通知", okB("ntok")) + `<div class=sc><div class=h style="margin-top:8px">通知</div><div class="bx tsb"><button class=r data-a=nton><span class=n>予定の通知</span><span class="sw${n.on ? " on" : ""}"></span></button>${n.on ? `<button class=tst data-a=pstest aria-label="テストの通知を送る">${IC.bell}</button>` : ""}</div>${n.on ? `<div class=h>前の日</div><div class=bx><div class=r><span class=n>時刻</span><button class=wv data-a=nteve>${hm("2000-01-01T" + n.eve)}</button></div></div><div class=h>当日</div><div class=bx>${row("wake", "起床のあと", "分後")}${row("pre", "出発・始まりの前", "分前")}</div>` : ""}<button class=btn data-a=ntok>保存</button></div>`;
 }
+// アプリからの通知（Web Push）：この端末の購読を Apps Script に覚えさせ、Apps Script から直接届ける。まだテストの1通だけ（本物の予定の通知は Google カレンダーのまま）
+// 許可の確認は、「予定の通知」をオンにしたときか「テスト」を押したときに出る（まだ許可していないときだけ）
+let PS = { on: 0, key: null, busy: 0 };
+const psOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("sw.js が動いていません")), 8000))]);
+async function psLoad() { // 画面を開いたとき：登録済みかを読む。公開鍵は、ボタンを押す前に取っておく
+  if (!psOk()) return;
+  try { const s = await (await swReady()).pushManager.getSubscription(); PS.on = s && Notification.permission === "granted" && LS.get("push") === 1 ? 1 : 0; } catch (e) {}
+  const r = await api({ action: "push", op: "key" }); if (r.ok) PS.key = r.key;
+}
+async function psReg() { // この端末を登録する。押した直後に呼ぶ（間があくと、許可の確認が出ない）
+  if (!psOk()) throw new Error(navigator.standalone ? "この iPhone では使えません" : "ホーム画面のアプリで開いてください");
+  if ((await Notification.requestPermission()) !== "granted") throw new Error("通知が許可されていません");
+  const pm = (await swReady()).pushManager; let s = await pm.getSubscription();
+  if (!PS.key) { const k = await api({ action: "push", op: "key" }); if (!k.ok) throw new Error("鍵を読めませんでした"); PS.key = k.key; }
+  const key = Uint8Array.from(atob(PS.key.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), old = s && s.options && s.options.applicationServerKey;
+  if (s && (!old || String(new Uint8Array(old)) !== String(key))) { await s.unsubscribe(); s = null; } // 鍵が変わっていたら取り直す
+  if (!s) s = await pm.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const r = await api({ action: "push", op: "sub", sub: s.toJSON() }); if (!r.ok) throw new Error("登録できませんでした");
+  PS.on = 1; LS.set("push", 1);
+}
+async function psRun(test) {
+  if (PS.busy) return; PS.busy = 1;
+  try {
+    if (!PS.on) await psReg();
+    if (test) {
+      toast("送信中", "wt", 1); const r = await api({ action: "push", op: "test" }), ng = r.ok ? r.sent.find(x => x[0] !== 201) : [r.error];
+      if (!r.ok && /subscription/.test(r.error)) { PS.on = 0; LS.set("push", 0); } // 購読が消えていたら、次に押したとき登録し直す
+      if (ng) throw new Error("送信できませんでした（" + ng.filter(Boolean).join(" ") + "）"); toast("送信しました");
+    }
+  } catch (e) { toast(String((e && e.message) || e).slice(0, 40), 1); }
+  PS.busy = 0;
+}
+// 通知を押して開いたとき：その日の欄を出す（入力の途中なら、そのまま）
+const isDay = d => /^\d{4}-\d\d-\d\d$/.test(d || "");
+function openDay(d) { if (!CONN || !isDay(d) || !["home", "detail", "types"].includes(view.v)) return; if (anim) return setTimeout(() => openDay(d), 200); leave(() => { sel = d; MODE = "plan"; back = []; view = { v: "home", open: 1 }; draw(); }); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => openDay(e.data && e.data.day));
 // 家の住所と最寄駅
 function base() {
   const h = view.h, f = (k, l, p) => `<div class=bx><label class=r><span class=sub>${l}</span><input class=f data-h=${k} value="${esc(h[k])}" placeholder="${p}" enterkeyhint=done autocomplete=off></label><div class=sgs id=sg-${k}></div></div>`;
@@ -658,7 +701,7 @@ document.addEventListener("click", ev => {
     pick() { e.type = k; edit(); }, prep() { e.prep = k || null; edit(); }, save: saveEvent, yahoo,
     allday() { const s0 = e.start; e.allDay = !e.allDay; if (e.allDay) { e.start = e.start.slice(0, 10); e.end = e.end.slice(0, 10); } else { e.start += "T10:00"; e.end += "T11:00"; } syncL(s0); edit(); },
     no: unsheet, trash() { const o = EV.find(x => x.id === b.dataset.id); if (!o || o.id.startsWith("tmp")) return; closeSw(); dialog(`「${esc(o.title)}」を削除しますか`, "削除", () => { EV = EV.filter(x => x !== o); home(true); push({ action: "del", id: o.id }, () => toast("削除しました"), () => { EV.push(o); }); }); }, dlok() { unsheet(); DL(); },
-    notice() { go({ v: "notice", n: ntc() }); }, nton() { view.n.on = view.n.on ? 0 : 1; notice(); }, nteve() { wheel("前の日の通知", today() + "T" + view.n.eve, "time", v => { view.n.eve = v.slice(11, 16); notice(); }); }, ntok() { saveSettings(Object.assign(clone(S), { notice: view.n })); shut(); },
+    notice() { go({ v: "notice", n: ntc() }); psLoad(); }, nton() { view.n.on = view.n.on ? 0 : 1; notice(); if (view.n.on && !PS.on && psOk()) psRun(0); }, pstest() { psRun(1); }, nteve() { wheel("前の日の通知", today() + "T" + view.n.eve, "time", v => { view.n.eve = v.slice(11, 16); notice(); }); }, ntok() { saveSettings(Object.assign(clone(S), { notice: view.n })); shut(); },
     types() { go({ v: "types" }); }, base() { go({ v: "base", h: { home: S.home || "", station: S.station || "" } }); }, baseok() { const S1 = Object.assign(clone(S), { home: view.h.home.trim(), station: view.h.station.trim() }); saveSettings(S1); shut(); },
     when() { wheel(k === "start" ? "始まり" : "終わり", e[k], e.allDay ? "date" : "", v => { if (k === "start") { const m = toMs(e.end) - toMs(e.start); const s0 = e.start; e.start = v; e.end = fromMs(toMs(v) + m).slice(0, v.length); syncL(s0); } else e.end = v; edit(); }); },
     hist() { view.ho = !view.ho; edit(); },
@@ -741,9 +784,10 @@ document.addEventListener("click", ev => { if (noClick && ev.target.closest(".sw
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT" && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); ev.target.blur(); } });
 document.addEventListener("click", ev => { const a = document.activeElement; if (a && a.tagName === "INPUT" && !ev.target.closest("input, label, button")) a.blur(); });
 let day0 = today(), draft0 = null;
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (day0 !== today()) { if (sel === day0) sel = today(); day0 = today(); if (view.v === "home") { delete view.y; home(); } } Promise.all([load(), loadMoney()]).then(loadOld); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (view.v === "notice") psLoad(); if (day0 !== today()) { if (sel === day0) sel = today(); day0 = today(); if (view.v === "home") { delete view.y; home(); } } Promise.all([load(), loadMoney()]).then(loadOld); });
 if (!CONN) view = { v: "setup" };
 else { const d = LS.get("draft"); if (d && Date.now() - d.at < 3600000) { sel = d.e.start.slice(0, 10); draft0 = { v: "edit", e: d.e, L: Array.isArray(d.L) ? d.L : [] }; } }
+{ const d = new URLSearchParams(location.search).get("d"); if (d) history.replaceState(null, "", location.pathname); if (CONN && isDay(d)) { sel = d; draft0 = null; view = { v: "home", open: 1 }; } } // 通知から開いたとき
 draw(); if (draft0) go(draft0); Promise.all([load(), loadMoney()]).then(loadOld);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); // 画面をこの端末に持っておき、すぐ開く・電波がなくても開く（sw.js）
 </script></body></html>
