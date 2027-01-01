@@ -80,7 +80,7 @@ input::placeholder{font-weight:500;color:#a7b3ab}
 .d.ic{background:#dcf3e4}.d.ic.s{background:#b5e3c6}
 .yn{position:absolute;top:27px;font-size:12px;line-height:16px;font-weight:700;text-align:center;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.yn.sm{font-size:10.5px}.yn.hi{color:#dd7a00}
 .pt{position:absolute;font-size:10px;line-height:16px;height:16px;font-weight:700;color:#9a6a00;text-align:center;white-space:nowrap;letter-spacing:-.03em;pointer-events:none}
-.pt.rs{display:grid;row-gap:2px;height:auto}.pc{display:flex;justify-content:space-between;height:16px;border-radius:4px;padding:0 2px;background:#e0a80055;color:#855a00}.pc.gn{background:#25934f40;color:#1a7039}.yn.gn,.uh b.gn,.ur .ya.gn{color:#25934f}
+.pt.rs{display:grid;row-gap:2px;height:auto}.pc{display:flex;justify-content:space-between;height:16px;border-radius:4px;padding:0 2px;background:#ffe69c;color:#855a00}.pc.gn{background:#25934f40;color:#1a7039}.yn.gn,.uh b.gn,.ur .ya.gn{color:#25934f}
 .uh{display:flex;align-items:baseline;justify-content:space-between;margin:10px 20px 6px;font-size:13px;font-weight:700;color:var(--t)}.uh b{font-size:17px;color:var(--tx)}.ub{border:1px solid var(--ln);border-radius:14px;margin:0 16px 8px;padding:2px 8px}
 .ur{display:flex;align-items:center;gap:9px;width:100%;padding:8px 6px;border-top:1px solid var(--ln);font-size:14px}.ur:first-child{border-top:0}.ur i{width:18px;height:12px;border-radius:3px;flex:none}.ur i.ek{width:5px;height:18px}.ur .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ur b{font-variant-numeric:tabular-nums}.ur .ya{display:flex;justify-content:space-between;flex:none}.ur .ya span{position:relative}.ur .ya span i{all:unset;position:absolute;right:100%}.ur .sub{font-size:11.5px}
 .pan.op{transition:transform .34s cubic-bezier(.2,1.15,.35,1),height .3s cubic-bezier(.2,.9,.3,1)}.pan.dr{transition:none}
@@ -328,7 +328,7 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
       let rs = ""; const ln = (g, t, n) => { rs += `<div class="pc ${g}"><span>${t}</span><span>${payShort(n)}</span></div>`; }, dp = depOn(d); if (!C.pt) continue;
       if (p.length) ln("", "支払", tot(p, 1));
       incOn(d).forEach(x => ln("gn", x[1] === "bonus" ? "賞与" : x[1] === "pay" ? "給料" : "収入", x[2])); if (dp.length) ln("gn", "入金", tot(dp, 1));
-      if (rs) h += `<div class="pt rs" style="top:${u.length ? 44 : 27}px;${col(i, 1)}">${rs}</div>`; }
+      if (rs) h += `<div class="pt rs" style="top:${u.length ? 44 : 24}px;${col(i, 1)}">${rs}</div>`; }
     return h;
   }
   if (!C.copy) for (let i = 0; i < 7; i++) { const p = payOn(addDay(w, i)); if (p.length) list.push({ a: i, z: i, nm: `<span>支払</span><span>${payShort(tot(p, 1))}</span>`, s: "", h: 2, pay: 1 }); } // 「予定」：支払日は、いちばん上の段に小さい字で入れる
