@@ -10,3 +10,15 @@ self.addEventListener("fetch", e => {
   e.waitUntil(fresh.catch(() => {}));
   e.respondWith(caches.open(CACHE).then(c => c.match("./")).then(hit => hit || fresh));
 });
+// 通知（Web Push）：中身は Apps Script が暗号にして送る { web_push: 8030, notification: { title, body, navigate } }
+// iOS 18.4 からは iPhone が直接出す（e.notification がある）ので、ここでは何もしない。前の iOS では、必ずここで出す（出さないと許可が取り消される）
+self.addEventListener("push", e => {
+  if (e.notification) return;
+  let n = {}; try { n = e.data.json().notification || {}; } catch (err) {}
+  e.waitUntil(self.registration.showNotification(n.title || "カレンダー", { body: n.body || "", lang: "ja", icon: "icon.png", data: { url: n.navigate || "./" } }));
+});
+// 押したとき：開いていればその画面で、なければ新しく開いて、その日を出す
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const u = new URL((e.notification.data || {}).url || "./", self.registration.scope); if (!u.href.startsWith(self.registration.scope)) return;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => { const c = l.find(x => x.url.startsWith(self.registration.scope)); if (!c) return self.clients.openWindow(u.href); c.postMessage({ day: u.searchParams.get("d") }); return c.focus(); }));
+});
