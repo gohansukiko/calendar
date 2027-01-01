@@ -152,6 +152,27 @@ function holidays(y) {
   return (HOL[y] = H);
 }
 const holName = d => holidays(+d.slice(0, 4))[d] || "";
+// ---------- 通知（画面・Apps Script で共通）：その日の予定 → [{ s: 始まり, e: 終わり, all: 終日, m: 何分前に鳴らすか, x: 1段目, y: 2段目 }] ----------
+// 前の日（既定21時）・起床のあと（既定15分後。昼から出る日は準備を始める10分前）・出発や始まりの前（既定30分前）。連泊の2日目からは出さない
+const NOTICE = { on: 1, eve: "21:00", wake: 15, pre: 30 };
+function noticesOn(S, evs, d) {
+  const N = Object.assign({}, NOTICE, S.notice || {}), P = planDay(S, evs, d), list = eventsOn(evs, d).filter(e => e.start.slice(0, 10) === d), out = [];
+  if (!N.on || !list.length) return out;
+  const md = s => +s.slice(5, 7) + "/" + +s.slice(8, 10), nm = e => (e.allDay ? "" : hm(e.start) + " ") + e.title + (lastDay(e) > d ? "（〜" + md(lastDay(e)) + "）" : ""), pl = e => (e.place && e.place !== e.title ? e.place : ""), ln = e => nm(e) + (pl(e) ? "（" + pl(e) + "）" : "");
+  const all = l => l.map(ln).join("　"), put = (e, t, x, y) => { const m = Math.round((toMs(e.start) - toMs(t)) / 60000); if (m > 0) out.push({ s: e.start, e: e.end, all: !!e.allDay, m, x, y }); };
+  const fe = list.find(e => P[e.id] && P[e.id].leave), f = fe && P[fe.id], eve = addDay(d, -1) + "T" + N.eve;
+  if (f) put(fe, eve, "明日　" + (f.begin ? (f.late ? "準備 " : "起床 ") + hm(f.begin) + " → " : "") + "出発 " + hm(f.leave), all(list));
+  else put(list[0], eve, "明日　" + nm(list[0]), list.length > 1 ? all(list.slice(1)) : pl(list[0]));
+  list.filter(e => !e.allDay).forEach(e => {
+    const p = P[e.id]; if (p && p.same) return;
+    if (p && p.leave) {
+      const pre = addMin(p.leave, -N.pre), w = p.begin && addMin(p.begin, p.late ? -10 : N.wake);
+      if (w && addMin(w, 15) <= pre) put(e, w, (p.late ? "準備 " + hm(p.begin) + " → " : "") + "出発 " + hm(p.leave), all(list.filter(z => !z.allDay))); // 出発前の通知とほぼ同じ時刻なら、出さない
+      put(e, pre, N.pre + "分後に出発 " + hm(p.leave), ln(e));
+    } else put(e, addMin(e.start, p && p.need ? -60 : -N.pre), nm(e), pl(e)); // 移動時間が分からない予定は1時間前
+  });
+  return out;
+}
 // ---------- 保存と通信 ----------
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem("cal." + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("cal." + k, JSON.stringify(v)); } catch (e) {} } };
 const $ = s => document.querySelector(s), esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -172,7 +193,7 @@ async function load(loud) {
   if (g !== gen || busy) return; // 読んでいる間に書き込んだときは、古い結果を使わない
   if (!r.ok) { if (loud || r.error === "token") toast(r.error === "token" ? "接続コードが合いません" : "更新できませんでした", 1); return; }
   const b0 = JSON.stringify([EV, S]); { const f = span().from, has = {}; r.events.forEach(x => { has[x.id] = 1; }); EV = EV.filter(x => lastDay(x) < f && !has[x.id]).concat(r.events); } // 古い予定は loadOld の分を残す
-  if (r.settings) S = r.settings; setY(r); keep();
+  if (r.settings) S = r.settings; setY(r); keep(); if (r.nd) nudge();
   if (view.v === "home" && JSON.stringify([EV, S]) !== b0) home(true); // 前と同じ中身なら描き直さない
 }
 // 古い予定・金額：1日に1回だけ、裏で全部読んでこの端末に覚える（送っているときに通信しないので、引っかからない）
@@ -191,7 +212,7 @@ const yen = n => (n < 0 ? "+" : "") + "¥" + Math.abs(n).toLocaleString("ja-JP")
 // マスの「支払」の額：1万円未満は円のまま、10万円未満は万で小数1けた、それより上は万の位に丸める
 const payShort = n => (n >= 100000 ? Math.round(n / 10000) + "万" : n >= 10000 ? Math.round(n / 1000) / 10 + "万" : n.toLocaleString("ja-JP"));
 const atDay = (k, d) => { const m = OLD && MONEY && MONEY.from && d < MONEY.from ? OLD : MONEY; return (m && m[k] && m[k][d]) || []; };
-const useOn = d => atDay("days", d), payOn = d => atDay("pays", d), depOn = d => atDay("deps", d), incOn = d => (MONEY && MONEY.inc && MONEY.inc[d]) || [], incName = x => x[3] || INCK[x[1]] || "収入", INCK = { pay: "給料", bonus: "ボーナス", etc: "その他" }, tot = (l, i) => l.reduce((a, x) => a + (+x[i] || 0), 0);
+const useOn = d => atDay("days", d), payOn = d => atDay("pays", d), depOn = d => atDay("deps", d), incOn = d => (MONEY && MONEY.inc && MONEY.inc[d]) || [], incName = x => (x[3] || INCK[x[1]] || "収入") + (x[4] ? "（推定）" : ""), INCK = { pay: "給料", bonus: "ボーナス", etc: "その他" }, tot = (l, i) => l.reduce((a, x) => a + (+x[i] || 0), 0);
 function setMode(k) { if (anim || MODE === k || view.v !== "home") return; MODE = k; home(); if (k === "money") loadMoney(Date.now() - moneyAt > 60000); }
 async function loadMoney(force) {
   if (!CONN || (!force && Date.now() - moneyAt < 300000)) return;
@@ -205,11 +226,13 @@ function centerNum() {
     const m = x.measureText("0123456789"), fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent; if (!(fa > 0) || !(m.actualBoundingBoxAscent > 0)) return;
     const dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - (fa - fd) / 2; if (Math.abs(dy) <= 3) document.documentElement.style.setProperty("--dy", Math.round(dy * 4) / 4 + "px"); } catch (e) {}
 }
+// 予定・設定が変わったら、通知の作り直しを裏で頼む（1回で終わらないときは続きも）
+let ndT; function nudge() { clearTimeout(ndT); ndT = setTimeout(async () => { for (let i = 0; i < 15; i++) { if (busy) return nudge(); const r = await api({ action: "notice" }); if (!r.ok || !r.more) return; } }, 1500); }
 const setY = r => { if (r.yid !== undefined) { YID = r.yid || null; LS.set("yid", YID); } }; // Yahoo! の Client ID（公開するファイルには入れない）
 // 先に画面を変えてから送る。だめだったときは元に戻して知らせる
 async function push(q, ok, fail) {
   busy++; gen++; const r = await api(q); busy--;
-  if (r.ok) { if (ok) ok(r); keep(); if (view.v === "home") home(true); return true; }
+  if (r.ok) { if (ok) ok(r); keep(); if (/^(save|del|settings)$/.test(q.action)) nudge(); if (view.v === "home") home(true); return true; }
   fail(); keep(); if (view.v === "home") home(true);
   toast(r.error === "gone" ? "ほかで消された予定です" : "保存できませんでした", 1); load(); return false;
 }
@@ -222,7 +245,7 @@ const IC = { trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h
 // ---------- 画面の切り替え ----------
 function go(v) { back.push(view); view = v; draw(); }
 function pop() { LS.set("draft", null); view = back.pop() || { v: "home" }; draw(); }
-function draw() { ({ home, detail, edit, types, type, setup, base, copy, income })[view.v](); }
+function draw() { ({ home, detail, edit, types, type, setup, base, copy, income, notice })[view.v](); }
 const W = "日月火水木金土", mdw = d => +d.slice(5, 7) + "/" + +d.slice(8, 10) + "（" + W[wday(d)] + "）";
 const top3 = (l, t, r) => `<div class=top>${l}<b>${esc(t)}</b>${r || "<span></span>"}</div>`, backB = '<button data-a=pop>‹ 戻る</button>';
 
@@ -495,6 +518,12 @@ async function ySearch(text, kinds, get) {
 }
 const nz = t => t.normalize("NFKC").trim().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
 const sgHtml = (l, to) => l.map((x, i) => `<button data-a=sgp data-to=${to} data-i=${i}><span class=kd>${x[0]}</span><span class=n><b>${esc(x[1])}</b>${x[4] ? `<span class=sub>最寄駅 ${esc(stName(x[4][0]))}</span>` : ""}</span></button>`).join("");
+// 通知の設定
+const ntc = () => Object.assign({}, NOTICE, S.notice || {});
+function notice() {
+  const n = view.n, row = (k, l, u) => `<label class=r><span class=n>${l}</span><input class=num type=text inputmode=numeric data-t=${k} value="${n[k]}">${u}</label>`;
+  $("#app").innerHTML = top3(backB, "通知") + `<div class=sc><div class=bx><button class=r data-a=nton><span class=n>予定の通知</span><span class="sw${n.on ? " on" : ""}"></span></button></div>${n.on ? `<div class=h>前の日</div><div class=bx><div class=r><span class=n>時刻</span><button class=wv data-a=nteve>${hm("2000-01-01T" + n.eve)}</button></div></div><div class=h>当日</div><div class=bx>${row("wake", "起床のあと", "分後")}${row("pre", "出発・始まりの前", "分前")}</div>` : ""}<button class=btn data-a=ntok>保存</button></div>`;
+}
 // 家の住所と最寄駅
 function base() {
   const h = view.h, f = (k, l, p) => `<div class=bx><label class=r><span class=sub>${l}</span><input class=f data-h=${k} value="${esc(h[k])}" placeholder="${p}" enterkeyhint=done autocomplete=off></label><div class=sgs id=sg-${k}></div></div>`;
@@ -568,7 +597,7 @@ function saveInc(del) {
 const COLS = ["#82ce97", "#5fc3b5", "#7fb8e6", "#8d9fe0", "#b79ad8", "#e79ac0", "#ee8f86", "#efaa6b", "#e3c04f", "#a3aeb8"];
 const sumOf = t => t.steps.reduce((a, x) => a + x[1], 0);
 function types() {
-  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div></div><div class=yc><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a><br><a href="https://open-meteo.com/" target=_blank rel=noopener>Weather data by Open-Meteo.com</a></div>`;
+  $("#app").innerHTML = top3(backB, "設定") + `<div class=sc><div class=h style="margin-top:8px">予定の種類</div><div class=bx>${S.types.map(t => `<button class=r data-a=type data-k="${t.id}"><span class=sq style="background:${t.color}"></span><span class=n>${esc(t.name)}</span><span class=sub>${t.depart ? "準備 " + sumOf(t) + "分" : "出発なし"}</span><span class=cp>›</span></button>`).join("")}<button class="r lk" data-a=newtype>＋ 種類を追加</button></div><div class=h>家</div><div class=bx><button class=r data-a=base><span>住所</span><span class="sub n" style="text-align:right;overflow:hidden;text-overflow:ellipsis">${esc(S.home) || "未設定"}</span><span class=cp>›</span></button><button class=r data-a=base><span class=n>最寄駅</span><span class=sub>${esc(S.station) || "未設定"}</span><span class=cp>›</span></button></div><div class=h>通知</div><div class=bx><button class=r data-a=notice><span class=n>予定の通知</span><span class=sub>${ntc().on ? "オン" : "オフ"}</span><span class=cp>›</span></button></div></div><div class=yc><a href="https://developer.yahoo.co.jp/sitemap/" target=_blank rel=noopener>Webサービス by Yahoo! JAPAN</a><br><a href="https://open-meteo.com/" target=_blank rel=noopener>Weather data by Open-Meteo.com</a></div>`;
 }
 function type() {
   const t = view.t, y = $(".sc") && view.drawn ? $(".sc").scrollTop : 0; view.drawn = 1;
@@ -598,6 +627,7 @@ document.addEventListener("click", ev => {
     pick() { e.type = k; edit(); }, prep() { e.prep = k || null; edit(); }, save: saveEvent, yahoo,
     allday() { const s0 = e.start; e.allDay = !e.allDay; if (e.allDay) { e.start = e.start.slice(0, 10); e.end = e.end.slice(0, 10); } else { e.start += "T10:00"; e.end += "T11:00"; } syncL(s0); edit(); },
     no: unsheet, trash() { const o = EV.find(x => x.id === b.dataset.id); if (!o || o.id.startsWith("tmp")) return; closeSw(); dialog(`「${esc(o.title)}」を削除しますか`, "削除", () => { EV = EV.filter(x => x !== o); home(true); push({ action: "del", id: o.id }, () => toast("削除しました"), () => { EV.push(o); }); }); }, dlok() { unsheet(); DL(); },
+    notice() { go({ v: "notice", n: ntc() }); }, nton() { view.n.on = view.n.on ? 0 : 1; notice(); }, nteve() { wheel("前の日の通知", today() + "T" + view.n.eve, "time", v => { view.n.eve = v.slice(11, 16); notice(); }); }, ntok() { saveSettings(Object.assign(clone(S), { notice: view.n })); pop(); },
     types() { go({ v: "types" }); }, base() { go({ v: "base", h: { home: S.home || "", station: S.station || "" } }); }, baseok() { const S1 = Object.assign(clone(S), { home: view.h.home.trim(), station: view.h.station.trim() }); saveSettings(S1); pop(); },
     when() { wheel(k === "start" ? "始まり" : "終わり", e[k], e.allDay ? "date" : "", v => { if (k === "start") { const m = toMs(e.end) - toMs(e.start); const s0 = e.start; e.start = v; e.end = fromMs(toMs(v) + m).slice(0, v.length); syncL(s0); } else e.end = v; edit(); }); }, whok() { WH(); },
     hist() { view.ho = !view.ho; edit(); },
@@ -624,6 +654,7 @@ document.addEventListener("input", ev => {
   if (x.dataset.f === "from") { Object.assign(view.e, { fst: null, fcand: null, move: null }); const nr = document.querySelector("[data-a=near][data-k=from]"), m = document.querySelector("[data-f=move]"); if (nr) nr.remove(); if (m) m.value = ""; ask(x.value, ["駅", "建物", "住所"], "from"); } // 出発地を変えたら、移動時間は入れ直す
   if (x.dataset.n === "name") { view.e.name = x.value; return; }
   if (x.dataset.n === "amt") { const n = yenIn(x.value); view.e.amt = n; const s = n === null ? "" : n.toLocaleString("ja-JP"); if (x.value !== s) x.value = s; x.style.width = Math.max(1, (s || x.placeholder).length) + "ch"; return; }
+  if (x.dataset.t) { const n = numIn(x.value); if (n !== undefined && n !== null) view.n[x.dataset.t] = Math.min(180, n); return; }
   if (x.id === "hq") { view.hq = x.value; $("#hl").innerHTML = histRows(); return; }
   if (x.dataset.f && !/^[se][dt]$/.test(x.dataset.f)) { readEdit(x); const e = view.e, m = document.querySelector("[data-f=move]"); if (m) { const kn = S.places[moveKey(e)]; m.placeholder = kn === undefined ? "—" : kn; $("#pv").innerHTML = pvHtml(planDay(S, EV.filter(z => z.id !== e.id).concat([Object.assign({}, e, { id: "_" })]), e.start.slice(0, 10))._); } }
   if (x.dataset.g) { if (x.dataset.g === "name") t.name = x.value; else { const n = numIn(x.value); if (n !== undefined) t[x.dataset.g] = n || 0; } }
