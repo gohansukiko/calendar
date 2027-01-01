@@ -71,6 +71,7 @@ input::placeholder{font-weight:500;color:#a7b3ab}
 .tabs{flex:none;margin:0 16px 6px;padding:2px;border-radius:9px}.tabs button{flex:1;text-align:center;padding:2px 0;font-size:13px;border-radius:7px;font-weight:600;color:var(--sub)}.tabs .on{color:var(--t);font-weight:700;box-shadow:0 1px 3px #17301f22}
 .d i{width:20px;min-width:20px;height:20px;padding:0;border-radius:10px;line-height:calc(20px + 2*var(--dy,0px))}
 .d.py{background:#fdf3d0}.d.py.s{background:#f7e3a3}.d.py.t i{background:#c08a00}
+.d.ic{background:#dcf3e4}.d.ic.s{background:#b5e3c6}
 .yn{position:absolute;top:27px;font-size:12px;line-height:16px;font-weight:700;text-align:center;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.yn.sm{font-size:10.5px}.yn.hi{color:#dd7a00}
 .pt{position:absolute;font-size:10px;line-height:16px;height:16px;font-weight:700;color:#9a6a00;text-align:center;white-space:nowrap;letter-spacing:-.03em;pointer-events:none}
 .pt.rs{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:3px;height:auto}.pt.rs span:nth-child(even){text-align:right}.pt .gn,.yn.gn,.uh b.gn,.ur .ya.gn{color:#25934f}
@@ -286,7 +287,7 @@ function weekHtml(w, C) { // C：コピーの画面（m＝月、on＝選んだ�
   let h = "<div class=g>";
   for (let i = 0; i < 7; i++) {
     const d = addDay(w, i), hol = holName(d), n = +d.slice(8), cls = i === 0 || hol ? "sun" : i === 6 ? "sat" : "";
-    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n}</i></button>`;
+    h += `<button class="d${(+d.slice(5, 7) % 2 ? " alt" : "") + (C.copy ? (C.on.includes(d) ? " pk" : "") : (d === today() ? " t" : "") + (d === sel ? " s" : "") + (payOn(d).length ? " py" : C.money && (incOn(d).length || depOn(d).length) ? " ic" : ""))}${n === 1 ? " m1" : ""}" data-a=${C.copy ? "cpd" : "day"} data-d="${d}" aria-label="${mdw(d)}"><i class="${cls}">${n}</i></button>`;
   }
   h += "</div>";
   const e6 = addDay(w, 6), used = [[], [], [], [], [], [], []];
