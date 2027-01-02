@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 #tb{display:none;position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 48px);background:#b7bdba;z-index:4}.dk,.dk body{background:#b7bdba}.dk #tb{display:block}
 #bk{display:none;position:fixed;inset:0;pointer-events:none}#bk.on{display:block}.lay{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 48px);max-width:560px;margin:0 auto;isolation:isolate;background:#fff}
 #bk:after,.lay:first-child:not(:last-child):after,.gh:before{content:"";position:fixed;inset:0;background:#0f2419;opacity:.3;z-index:8}#bk:after{opacity:var(--dm,.3)}.gh{position:fixed;inset:0;z-index:6;pointer-events:none}.gh:before{z-index:0;opacity:var(--dm,.3);transition:opacity .24s}.gh.go:before{opacity:0}#bk:has(.lay+.lay):after,.gh.in:before{top:calc(env(safe-area-inset-top) + 16px);max-width:560px;margin:0 auto;border-radius:26px 26px 0 0}.gh .lay{transition:transform .24s cubic-bezier(.4,0,.8,.6)}
-:is(#app,.lay).sht{top:calc(env(safe-area-inset-top) + 16px);padding-top:74px;background:#fff;border-radius:26px 26px 0 0;overflow:hidden;z-index:5;}#app.sht.mv{transition:transform .26s cubic-bezier(.2,.9,.3,1)}:is(#app,.lay).sht>.top{position:absolute;height:74px!important;padding:0 16px!important}:is(#app,.lay).sht>.top b{transform:translateY(var(--ty,0px))}:is(#app,.lay).sht>.sc{overscroll-behavior:contain}.top .ok:disabled{opacity:.35}.top .xb.ed{justify-self:end;color:var(--t)}
+:is(#app,.lay).sht{top:calc(env(safe-area-inset-top) + 16px);padding-top:74px;background:#fff;border-radius:26px 26px 0 0;overflow:hidden;z-index:5;}#app.sht.rise{transition:transform .26s cubic-bezier(.2,.9,.3,1)}:is(#app,.lay).sht>.top{position:absolute;height:74px!important;padding:0 16px!important}:is(#app,.lay).sht>.top b{transform:translateY(var(--ty,0px))}:is(#app,.lay).sht>.sc{overscroll-behavior:contain}.top .ok:disabled{opacity:.35}.top .xb.ed{justify-self:end;color:var(--t)}
 .sc{flex:1;min-height:0;overflow-y:auto;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
 .bx{border:1px solid var(--ln);border-radius:16px;margin:10px 16px;padding:0 14px;overflow:hidden}.r{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--ln);width:100%}.r:first-child{border:0}.r .n{flex:1;min-width:0}.r>.sub{white-space:nowrap;flex-shrink:0}.r>.sub.n{flex-shrink:1}.cp{color:#a9b6ae;font-size:19px}.sq{width:18px;height:18px;border-radius:6px;flex:none}
 .h{font-size:13px;font-weight:700;color:var(--t);margin:16px 20px -4px}.note{font-size:12.5px;color:var(--sub);margin:6px 22px}
@@ -260,12 +260,12 @@ const isSh = v => v.v !== "home" && v.v !== "setup", still = () => matchMedia("(
 // 今の画面の写し。入力中の字・送った位置もそのまま（送った位置は、画面に置いてから戻す）
 function layer(box) {
   const a = $("#app"), n = a.cloneNode(true), q = ".sc, .cw, .cl, .pl, .sgs, .hl", ys = [...a.querySelectorAll(q)].map(x => x.scrollTop), f = [...a.querySelectorAll("input")].map(x => x.value);
-  n.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); n.removeAttribute("id"); n.classList.add("lay"); n.classList.remove("mv");
+  n.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); n.removeAttribute("id"); n.classList.add("lay"); n.classList.remove("rise");
   n.querySelectorAll("input").forEach((x, i) => { x.value = f[i]; }); box.append(n); n.querySelectorAll(q).forEach((x, i) => { if (ys[i]) x.scrollTop = ys[i]; }); return n;
 }
 function go(v) {
   const b = $("#bk"), a = $("#app"); b.className = "on"; layer(b); back.push(view); view = v; draw();
-  if (!still()) { slide(innerHeight, 0); a.offsetHeight; a.classList.add("mv"); slide(0, .3); setTimeout(() => a.classList.remove("mv"), 280); }
+  if (!still()) { slide(innerHeight, 0); a.offsetHeight; a.classList.add("rise"); slide(0, .3); setTimeout(() => a.classList.remove("rise"), 280); }
 }
 function slide(y, dm) { $("#app").style.transform = y ? `translateY(${y}px)` : ""; $("#bk").style.setProperty("--dm", dm); }
 // 下から出る画面を閉じる（×・下へ強くなぞる・保存したとき）：先に次の画面を描いて、今の画面の写しを下へ送り出す
@@ -276,7 +276,7 @@ function leave(f) {
 }
 const shut = () => leave(pop);
 function pop() { LS.set("draft", null); view = back.pop() || { v: "home" }; draw(); }
-function draw() { const s = isSh(view), a = $("#app"), b = $("#bk"); while (b.children.length > back.length) b.lastChild.remove(); a.classList.toggle("sht", s); a.classList.remove("mv"); slide(0, .3); b.className = s && b.firstChild ? "on" : ""; document.documentElement.classList.toggle("dk", s); $("meta[name=theme-color]").content = s ? "#b7bdba" : "#ffffff"; ({ home, detail, edit, types, type, setup, base, copy, income, notice })[view.v](); if (s) centerTtl(); }
+function draw() { const s = isSh(view), a = $("#app"), b = $("#bk"); while (b.children.length > back.length) b.lastChild.remove(); a.classList.toggle("sht", s); a.classList.remove("rise"); slide(0, .3); b.className = s && b.firstChild ? "on" : ""; document.documentElement.classList.toggle("dk", s); $("meta[name=theme-color]").content = s ? "#b7bdba" : "#ffffff"; ({ home, detail, edit, types, type, setup, base, copy, income, notice })[view.v](); if (s) centerTtl(); }
 // 下から出る画面の題名を、×とチェックの丸の中心の高さにそろえる：字の土台の位置と字の上下の幅を測って、ずれの分だけ動かす（字体で変わるため）
 function centerTtl() {
   try { const b = $("#app .top b"), cs = getComputedStyle(b), x = document.createElement("canvas").getContext("2d"), k = document.createElement("span"); k.style.cssText = "display:inline-block;width:0;height:0"; x.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; const m = x.measureText("予定を追加");
